@@ -39,15 +39,15 @@ Notas
     si después falla el alta del NIF o de otros datos.
 
 *&---------------------------------------------------------------------*
-*& Report ZMFIR_CARGA_BP
+*& Report ZMFIR_MODIF_BP_SUB
 *&---------------------------------------------------------------------*
 *&
 *&---------------------------------------------------------------------*
-REPORT zmfir_modif_bp.
+REPORT zmfir_modif_bp_sub.
 
-INCLUDE zmfii_modif_bp_top.
-INCLUDE zmfii_modif_bp_sel.
-INCLUDE zmfii_modif_bp_frm.
+INCLUDE zmfii_modif_bp_sub_top.
+INCLUDE zmfii_modif_bp_sub_sel.
+INCLUDE zmfii_modif_bp_sub_frm.
 
 START-OF-SELECTION.
   PERFORM f_clear_buffer.
@@ -113,7 +113,7 @@ END-OF-SELECTION.
   ENDIF.
 
 *&---------------------------------------------------------------------*
-*& Include          ZMFII_CARGA_BP_TOP
+*& Include          ZMFII_MODIF_BP_SUB_TOP
 *&---------------------------------------------------------------------*
 *&---------------------------------------------------------------------*
 *&                   T A B L E S   S A P
@@ -1120,7 +1120,7 @@ CONSTANTS: lc_f000 TYPE bvtyp VALUE 'F000'.
 *** 1000026523 Modificación 22/05/2025 MLCRIS3 Fin.
 
 *&---------------------------------------------------------------------*
-*& Include          ZMFII_CARGA_BP_SEL
+*& Include          ZMFII_MODIF_BP_SUB_SEL
 *&---------------------------------------------------------------------*
 TABLES lfa1.
 * Tipo de proceso
@@ -1207,7 +1207,7 @@ AT SELECTION-SCREEN OUTPUT.
   PERFORM f_ocultarcampos.
 
 *&---------------------------------------------------------------------*
-*& Include          ZMFII_CARGA_BP_FRM
+*& Include          ZMFII_MODIF_BP_SUB_FRM
 *&---------------------------------------------------------------------*
 *&---------------------------------------------------------------------*
 *& Form F_OCULTARCAMPOS
@@ -7675,7 +7675,7 @@ FORM f_start_send_email .
 
       CALL FUNCTION 'REUSE_ALV_BLOCK_LIST_INIT'
         EXPORTING
-          i_callback_program = 'ZMFIR_MODIF_BP'.
+          i_callback_program = sy-repid. "LUISHIN - antes 'ZMFIR_MODIF_BP'
       IF gs_bukrs_main-lt_log_cab[] IS NOT INITIAL.
         it_log_cab[] = gs_bukrs_main-lt_log_cab[].
         "Muestra ALV
