@@ -1,3 +1,19 @@
+Para subir la carpeta dist a mano usa el report /UI5/UI5_REPOSITORY_LOAD, en SE38 o SA38.
+
+Ejecuta /UI5/UI5_REPOSITORY_LOAD.
+Marca la opción Cargar (Upload).
+En Nombre de aplicación UI5, pon el nombre de la BSP que ya existe para esta app. Si no lo recuerdas, búscalo en SE80 dentro de las aplicaciones BSP del paquete.
+Ejecuta. Te va a pedir la carpeta local: selecciona la carpeta dist del proyecto, no la raíz.
+Te muestra la lista de archivos que se van a subir o actualizar. Revisa que esté el manifest.json y confirma con Cargar.
+Cuando te lo pida, pon el paquete y la orden de transporte.
+
+Al terminar:
+
+Ejecuta /UI5/APP_INDEX_CALCULATE para esa BSP.
+Abre la app en una ventana de incógnito.
+
+Si el report te pide código de página o descripción, deja los valores que trae por defecto. Con la BSP existente ya los toma de la versión anterior.
+}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
 Queda definido así:
 
 Signo: se decide por el Debe/Haber de la línea del acreedor. Haber va positivo y Debe va negativo, así que las anulaciones MR8M salen en negativo.
