@@ -1,4 +1,76 @@
 
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
+    <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/Common.xml">
+        <edmx:Include Namespace="com.sap.vocabularies.Common.v1" Alias="Common"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/UI.xml">
+        <edmx:Include Namespace="com.sap.vocabularies.UI.v1" Alias="UI"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/Analytics.xml">
+        <edmx:Include Namespace="com.sap.vocabularies.Analytics.v1" Alias="Analytics"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Aggregation.V1.xml">
+        <edmx:Include Namespace="Org.OData.Aggregation.V1" Alias="Aggregation"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="/sap/opu/odata4/sap/zmfi_ui_pana_retencion_o4/srvd/sap/zmfi_ui_pana_retencion/0001/$metadata">
+        <edmx:Include Namespace="com.sap.gateway.srvd.zmfi_ui_pana_retencion.v0001" Alias="SAP__self"/>
+    </edmx:Reference>
+    <edmx:DataServices>
+        <Schema Namespace="local" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+
+            <!-- ApplySupported a nivel de entidad (RAP solo lo publica en el Container) -->
+            <Annotations Target="SAP__self.RetencionesType">
+                <Annotation Term="Aggregation.ApplySupported">
+                    <Record Type="Aggregation.ApplySupportedType">
+                        <PropertyValue Property="Transformations">
+                            <Collection>
+                                <String>aggregate</String>
+                                <String>groupby</String>
+                                <String>filter</String>
+                            </Collection>
+                        </PropertyValue>
+                        <PropertyValue Property="Rollup" EnumMember="Aggregation.RollupType/None"/>
+                    </Record>
+                </Annotation>
+
+                <!-- Un CustomAggregate por importe: totales y subtotales -->
+                <Annotation Term="Aggregation.CustomAggregate" Qualifier="AmountInDocCurrency" String="Edm.Decimal"/>
+                <Annotation Term="Aggregation.CustomAggregate" Qualifier="WhldgTaxAmtInDocCrcy" String="Edm.Decimal"/>
+                <Annotation Term="Aggregation.CustomAggregate" Qualifier="SumAmountInDocCurrency" String="Edm.Decimal"/>
+                <Annotation Term="Aggregation.CustomAggregate" Qualifier="AmountInCompanyCodeCurrency" String="Edm.Decimal"/>
+                <Annotation Term="Aggregation.CustomAggregate" Qualifier="WhldgTaxBaseAmtInCCCrcy" String="Edm.Decimal"/>
+                <Annotation Term="Aggregation.CustomAggregate" Qualifier="WhldgTaxAmtInCCCrcy" String="Edm.Decimal"/>
+                <Annotation Term="Aggregation.CustomAggregate" Qualifier="SumAmountInCCCrcy" String="Edm.Decimal"/>
+            </Annotations>
+
+            <!-- Medidas -->
+            <Annotations Target="SAP__self.RetencionesType/AmountInDocCurrency">
+                <Annotation Term="Analytics.Measure" Bool="true"/>
+            </Annotations>
+            <Annotations Target="SAP__self.RetencionesType/WhldgTaxAmtInDocCrcy">
+                <Annotation Term="Analytics.Measure" Bool="true"/>
+            </Annotations>
+            <Annotations Target="SAP__self.RetencionesType/SumAmountInDocCurrency">
+                <Annotation Term="Analytics.Measure" Bool="true"/>
+            </Annotations>
+            <Annotations Target="SAP__self.RetencionesType/AmountInCompanyCodeCurrency">
+                <Annotation Term="Analytics.Measure" Bool="true"/>
+            </Annotations>
+            <Annotations Target="SAP__self.RetencionesType/WhldgTaxBaseAmtInCCCrcy">
+                <Annotation Term="Analytics.Measure" Bool="true"/>
+            </Annotations>
+            <Annotations Target="SAP__self.RetencionesType/WhldgTaxAmtInCCCrcy">
+                <Annotation Term="Analytics.Measure" Bool="true"/>
+            </Annotations>
+            <Annotations Target="SAP__self.RetencionesType/SumAmountInCCCrcy">
+                <Annotation Term="Analytics.Measure" Bool="true"/>
+            </Annotations>
+
+        </Schema>
+    </edmx:DataServices>
+</edmx:Edmx>
+}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
 This XML file does not appear to have any style information associated with it. The document tree is shown below.
 <edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" xmlns="http://docs.oasis-open.org/odata/ns/edm" Version="4.0">
 <edmx:Reference Uri="/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Vocabularies(TechnicalName='%2FIWBEP%2FVOC_COMMUNICATION',Version='0001',SAP__Origin='LOCAL')/$value">
