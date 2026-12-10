@@ -1,4 +1,253 @@
 {
+	"_version": "1.60.0",
+	"sap.app": {
+		"id": "mapfre.fi.zmfipanareten",
+		"type": "application",
+		"i18n": {
+			"bundleUrl": "i18n/i18n.properties",
+			"supportedLocales": [
+				""
+			]
+		},
+		"applicationVersion": {
+			"version": "0.0.2"
+		},
+		"title": "{{appTitle}}",
+		"description": "{{appDescription}}",
+		"resources": "resources.json",
+		"sourceTemplate": {
+			"id": "@sap/generator-fiori:lrop",
+			"version": "1.33.0",
+			"toolsId": "7e42a286-0ddf-40fb-b798-bce114708254"
+		},
+		"dataSources": {
+			"annotation": {
+				"type": "ODataAnnotation",
+				"uri": "annotations/annotation.xml",
+				"settings": {
+					"localUri": "annotations/annotation.xml"
+				}
+			},
+			"mainService": {
+				"uri": "/sap/opu/odata4/sap/zmfi_ui_pana_retencion_o4/srvd/sap/zmfi_ui_pana_retencion/0001/",
+				"type": "OData",
+				"settings": {
+					"annotations": [
+						"annotation"
+					],
+					"localUri": "localService/mainService/metadata.xml",
+					"odataVersion": "4.0"
+				}
+			}
+		}
+	},
+	"sap.ui": {
+		"technology": "UI5",
+		"icons": {
+			"icon": "",
+			"favIcon": "",
+			"phone": "",
+			"phone@2": "",
+			"tablet": "",
+			"tablet@2": ""
+		},
+		"deviceTypes": {
+			"desktop": true,
+			"tablet": true,
+			"phone": true
+		}
+	},
+	"sap.ui5": {
+		"flexEnabled": true,
+		"dependencies": {
+			"minUI5Version": "1.120.23",
+			"libs": {
+				"sap.m": {},
+				"sap.ui.core": {},
+				"sap.fe.templates": {}
+			}
+		},
+		"contentDensities": {
+			"compact": true,
+			"cozy": true
+		},
+		"models": {
+			"i18n": {
+				"type": "sap.ui.model.resource.ResourceModel",
+				"settings": {
+					"bundleName": "mapfre.fi.zmfipanareten.i18n.i18n",
+					"supportedLocales": [
+						""
+					]
+				}
+			},
+			"": {
+				"dataSource": "mainService",
+				"preload": true,
+				"settings": {
+					"operationMode": "Server",
+					"autoExpandSelect": true,
+					"earlyRequests": true
+				}
+			},
+			"@i18n": {
+				"type": "sap.ui.model.resource.ResourceModel",
+				"uri": "i18n/i18n.properties",
+				"settings": {
+					"supportedLocales": [
+						""
+					]
+				}
+			}
+		},
+		"resources": {
+			"css": []
+		},
+		"routing": {
+			"config": {},
+			"routes": [
+				{
+					"pattern": ":?query:",
+					"name": "RetencionesList",
+					"target": "RetencionesList"
+				}
+			],
+			"targets": {
+				"RetencionesList": {
+					"type": "Component",
+					"id": "RetencionesList",
+					"name": "sap.fe.templates.ListReport",
+					"options": {
+						"settings": {
+							"contextPath": "/Retenciones",
+							"variantManagement": "Page",
+							"initialLoad": "Disabled",
+							"controlConfiguration": {
+								"@com.sap.vocabularies.UI.v1.LineItem": {
+									"tableSettings": {
+										"type": "AnalyticalTable",
+										"enableExport": true,
+										"condensedTableLayout": true,
+										"widthIncludingColumnHeader": true
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"flexBundle": false
+	},
+	"sap.fiori": {
+		"registrationIds": [],
+		"archeType": "transactional"
+	},
+	"sap.fe": {
+		"app": {
+			"enableLazyLoading": true
+		}
+	}
+}
+
+ResizeHandler-dbg.js:68 [Violation] Permissions policy violation: unload is not allowed in this document.
+
+Log-dbg.js:499 2026-12-10 10:32:04.660899 The fallback locale 'en' is not contained in the list of supported locales [''] of the bundle '/sap/bc/ui5_ui5/sap/zmfi_reten_pana/~BA4BEA4A544130FF8D190EF3150F577C~5/i18n/i18n.properties' and will be ignored. -  
+Log-dbg.js:499 2026-12-10 10:32:04.661300 The fallback locale 'en' is not contained in the list of supported locales [''] of the bundle '../ui5_ui5/sap/zmfi_reten_pana/~BA4BEA4A544130FF8D190EF3150F577C~5/i18n/i18n.properties' and will be ignored. -  
+Log-dbg.js:499 2026-12-10 10:32:05.013899 The fallback locale 'en' is not contained in the list of supported locales [''] of the bundle '../ui5_ui5/sap/zmfi_reten_pana/~BA4BEA4A544130FF8D190EF3150F577C~5/i18n/i18n.properties' and will be ignored. -  
+Log-dbg.js:499 2026-12-10 10:32:10.003600 The creation mode 'NewPage' is used but the navigation configuration to the sub page is missing. -  
+Log-dbg.js:499 2026-12-10 10:32:11.328800 Defining the object type ('sap.ui.table.RowSettings') via its string name is deprecated, since it leads to accesses to the global namespace. The object type either stems from an explicitly given 'Type' value or was inferred from the default aggregation type. Please require the respective object type module beforehand. For control development, please also refer to the runtime metadata property 'defaultClass', which allows you to specify a default aggregation class type via constructor reference. -  
+:8100/sap/bc/ui2/flp…98ZW87ORFFL5X10OC:1 Access to XMLHttpRequest at 'https://outlook.office365.com/owa/service.svc/s/GetPersonaPhoto?email=LUISHIN@mapfre.com' from origin 'https://sapdfipas.es.mapfre.net:8100' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+outlook.office365.co…UISHIN@mapfre.com:1 
+ Failed to load resource: net::ERR_FAILED
+Log-dbg.js:499 2026-12-10 10:32:24.326800 sessionTimeoutReminderInMinutes needs to be higher than sessionTimeoutIntervalInMinutes. sessionTimeoutReminderInMinutes adapted to: 4 - SessionHandler 
+log	@	Log-dbg.js:499
+(anonymous)	@	Log-dbg.js:249
+(anonymous)	@	SessionHandler-dbg.js:110
+(anonymous)	@	Shell-dbg.controller.js:3019
+ODataBinding-dbg.js:212 Uncaught (in promise) Error: Cannot combine $$getKeepAliveContext and $$aggregation
+    at ODataBinding-dbg.js:212:15
+    at Array.forEach (<anonymous>)
+    at ODataBinding-dbg.js:209:8
+    at Array.forEach (<anonymous>)
+    at h.checkBindingParameters (ODataBinding-dbg.js:158:28)
+    at new E (ODataListBinding-dbg.js:117:8)
+    at T.bindList (ODataModel-dbg.js:985:10)
+    at c._bindAggregation (ManagedObjectBinding…pport-dbg.js:822:24)
+    at D._bindAggregation (Table-dbg.js:2031:38)
+    at b.bindAggregation (ManagedObject-dbg.js:3790:9)
+(anonymous)	@	ODataBinding-dbg.js:212
+(anonymous)	@	ODataBinding-dbg.js:209
+(anonymous)	@	ODataBinding-dbg.js:158
+constructor	@	ODataListBinding-dbg.js:117
+(anonymous)	@	ODataModel-dbg.js:985
+_bindAggregation	@	ManagedObjectBindingSupport-dbg.js:822
+(anonymous)	@	Table-dbg.js:2031
+(anonymous)	@	ManagedObject-dbg.js:3790
+(anonymous)	@	Table-dbg.js:2015
+(anonymous)	@	Table-dbg.js:1988
+(anonymous)	@	GridTableType-dbg.js:424
+(anonymous)	@	TableDelegate-dbg.js:225
+(anonymous)	@	TableDelegate-dbg.js:393
+rebind	@	TableDelegate.ts:625
+(anonymous)	@	TableDelegate-dbg.js:335
+updateBinding	@	TableDelegate.ts:763
+(anonymous)	@	Table-dbg.js:2794
+(anonymous)	@	Table-dbg.js:2950
+onSearch	@	FilterIntegrationMixin-dbg.js:102
+(anonymous)	@	EventProvider-dbg.js:241
+(anonymous)	@	Element-dbg.js:683
+(anonymous)	@	ManagedObjectMetadata-dbg.js:826
+(anonymous)	@	FilterBarBase-dbg.js:1211
+(anonymous)	@	FilterBarBase-dbg.js:1234
+(anonymous)	@	FilterBarBase-dbg.js:1200
+(anonymous)	@	FilterBarBase-dbg.js:1164
+Promise.then		
+(anonymous)	@	FilterBarBase-dbg.js:1164
+Promise.then		
+(anonymous)	@	FilterBarBase-dbg.js:1162
+(anonymous)	@	FilterBarBase-dbg.js:1228
+(anonymous)	@	FilterBarBase-dbg.js:1200
+(anonymous)	@	FilterBarBase-dbg.js:1139
+Promise.then		
+(anonymous)	@	FilterBarBase-dbg.js:1131
+(anonymous)	@	FilterBarBase-dbg.js:1223
+(anonymous)	@	FilterBarBase-dbg.js:1259
+Promise.then		
+(anonymous)	@	FilterBarBase-dbg.js:1258
+(anonymous)	@	FilterBarBase-dbg.js:900
+setTimeout		
+(anonymous)	@	FilterBarBase-dbg.js:902
+(anonymous)	@	FilterBarBase-dbg.js:914
+Promise.then		
+(anonymous)	@	FilterBarBase-dbg.js:908
+(anonymous)	@	FilterBarBase-dbg.js:872
+(anonymous)	@	FilterBarBase-dbg.js:854
+(anonymous)	@	EventProvider-dbg.js:241
+(anonymous)	@	Element-dbg.js:683
+(anonymous)	@	ManagedObjectMetadata-dbg.js:826
+(anonymous)	@	Button-dbg.js:599
+(anonymous)	@	Element-dbg.js:352
+(anonymous)	@	UIArea-dbg.js:1054
+dispatch	@	jquery-dbg.js:5430
+triggerCustomEvent	@	jquery-mobile-custom-dbg.js:1907
+clickHandler	@	jquery-mobile-custom-dbg.js:2030
+dispatch	@	jquery-dbg.js:5430
+(anonymous)	@	jquery-dbg.js:5234
+trigger	@	jquery-dbg.js:8823
+(anonymous)	@	jquery-dbg.js:8901
+each	@	jquery-dbg.js:385
+each	@	jquery-dbg.js:207
+trigger	@	jquery-dbg.js:8900
+triggerVirtualEvent	@	jquery-mobile-custom-dbg.js:1455
+mouseEventCallback	@	jquery-mobile-custom-dbg.js:1465
+dispatch	@	jquery-dbg.js:5430
+(anonymous)	@	jquery-dbg.js:5234
+******************************************************************************************************************************************
+******************************************************************************************************************************************
+******************************************************************************************************************************************
+
+{
   "_version": "1.60.0",
   "sap.app": {
     "id": "mapfre.fi.zmfipanareten",
