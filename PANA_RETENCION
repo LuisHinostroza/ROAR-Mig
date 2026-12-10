@@ -1,3 +1,546 @@
+Queda definido así:
+
+Signo: se decide por el Debe/Haber de la línea del acreedor. Haber va positivo y Debe va negativo, así que las anulaciones MR8M salen en negativo.
+Importes: se calculan igual que hoy.
+ZP: se excluyen.
+Retención cero: se mantiene.
+Totales: pasamos a AnalyticalTable.
+
+En la arquitectura, la vista básica sigue calculando los importes exactamente como hoy. Solo agrego el Debe/Haber y el filtro de ZP. El signo lo aplico en la vista de consumo, así queda separado y es fácil de auditar.
+
+Paso 1: vista básica ZMFI_I_PANA_RETENCION
+
+Cambios respecto a la versión actual:
+
+Agrego DebitCreditCode, que es el campo SHKZG.
+Agrego el where que excluye ZP. Uso is null or para no perder filas si BKPF no existiera, igual que en la query original.
+abap
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Retenciones Panamá - Vista básica'
+@Metadata.ignorePropagatedAnnotations: true
+define view entity ZMFI_I_PANA_RETENCION
+  as select from    with_item as wi
+    inner join      t001      as t1 on  t1.bukrs = wi.bukrs
+    left outer join bkpf      as bk on  bk.bukrs = wi.bukrs
+                                    and bk.belnr = wi.belnr
+                                    and bk.gjahr = wi.gjahr
+    left outer join bseg      as bs on  bs.bukrs = wi.bukrs
+                                    and bs.belnr = wi.belnr
+                                    and bs.gjahr = wi.gjahr
+                                    and bs.buzei = wi.buzei
+    left outer join bset      as bt on  bt.bukrs = wi.bukrs
+                                    and bt.belnr = wi.belnr
+                                    and bt.gjahr = wi.gjahr
+                                    and bt.buzei = wi.buzei   // replica el join original
+    left outer join lfa1      as lf on  lf.lifnr = wi.wt_acco
+{
+  key wi.bukrs     as CompanyCode,
+  key wi.belnr     as AccountingDocument,
+  key wi.gjahr     as FiscalYear,
+  key wi.buzei     as AccountingDocumentItem,
+  key wi.witht     as WithholdingTaxType,
+      wi.wt_withcd as WithholdingTaxCode,
+      wi.wt_acco   as Supplier,
+
+      // Cabecera documento
+      bk.xblnr     as DocumentReferenceID,
+      bk.monat     as FiscalPeriod,
+      bk.blart     as AccountingDocumentType,
+      bk.bldat     as DocumentDate,
+      bk.budat     as PostingDate,
+      bk.stblg     as ReverseDocument,
+      // Cast para quitar la conversion exit EXCRT (no soportada en OData V4)
+      cast( bk.kursf as abap.dec(9,5) ) as ExchangeRate,
+      bk.waers     as DocumentCurrency,
+      t1.waers     as CompanyCodeCurrency,
+
+      // Impuesto / posición
+      bt.mwskz     as TaxCode,
+      bs.sgtxt     as DocumentItemText,
+      // Debe/Haber línea del acreedor: H = factura (+), S = abono/anulación (-)
+      bs.shkzg     as DebitCreditCode,
+
+      // Tercero
+      lf.ktokk     as SupplierAccountGroup,
+      lf.name1     as SupplierName,
+      lf.land1     as Country,
+      lf.stcd1     as TaxNumber1,
+
+      // Importes moneda documento (cálculo original, sin cambio de signo)
+      @Semantics.amount.currencyCode: 'DocumentCurrency'
+      bs.wrbtr     as AmountInDocCurrency,
+
+      @Semantics.amount.currencyCode: 'DocumentCurrency'
+      wi.wt_qbshb  as WhldgTaxAmtInDocCrcy,
+
+      // Z_SUMA_MD = BSEG-WRBTR + ( WT_QBSHB * -1 )
+      @Semantics.amount.currencyCode: 'DocumentCurrency'
+      cast( coalesce( cast( bs.wrbtr as abap.dec(23,2) ), cast( 0 as abap.dec(23,2) ) )
+            - cast( wi.wt_qbshb as abap.dec(23,2) )
+            as abap.curr(23,2) ) as SumAmountInDocCurrency,
+
+      // Importes moneda local (cálculo original, sin cambio de signo)
+      @Semantics.amount.currencyCode: 'CompanyCodeCurrency'
+      bs.dmbtr     as AmountInCompanyCodeCurrency,
+
+      @Semantics.amount.currencyCode: 'CompanyCodeCurrency'
+      wi.wt_qsshh  as WhldgTaxBaseAmtInCCCrcy,
+
+      @Semantics.amount.currencyCode: 'CompanyCodeCurrency'
+      wi.wt_qbshh  as WhldgTaxAmtInCCCrcy,
+
+      // Z_SUMA_ML = BSEG-DMBTR + ( WT_QBSHH * -1 )
+      @Semantics.amount.currencyCode: 'CompanyCodeCurrency'
+      cast( coalesce( cast( bs.dmbtr as abap.dec(23,2) ), cast( 0 as abap.dec(23,2) ) )
+            - cast( wi.wt_qbshh as abap.dec(23,2) )
+            as abap.curr(23,2) ) as SumAmountInCCCrcy
+}
+where
+     bk.blart is null
+  or bk.blart <> 'ZP'
+
+Actívala y valida en la Data Preview que los ZP ya no salgan y que DebitCreditCode muestre S en el 50000011 y el 50000013, y H en el 50000010 y el 50000012.
+
+Paso 2: vista de consumo ZMFI_C_PANA_RETENCION
+
+Cada importe toma el valor absoluto del cálculo de la vista básica:
+
+Con S, que es abono o anulación, sale en negativo.
+Con H, o si no hay línea BSEG, sale en positivo.
+
+Uso el mismo patrón de cast DEC → CURR que ya te activó en los sumatorios. @Aggregation.default: #SUM es lo que habilita los totales en la AnalyticalTable.
+
+abap
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Listado de Retenciones Panamá'
+@Metadata.allowExtensions: true
+@Search.searchable: true
+define view entity ZMFI_C_PANA_RETENCION
+  as select from ZMFI_I_PANA_RETENCION
+{
+      @Consumption.valueHelpDefinition: [{ entity: { name: 'I_CompanyCodeStdVH', element: 'CompanyCode' } }]
+  key CompanyCode,
+      @Search.defaultSearchElement: true
+  key AccountingDocument,
+  key FiscalYear,
+  key AccountingDocumentItem,
+  key WithholdingTaxType,
+      WithholdingTaxCode,
+
+      @Consumption.valueHelpDefinition: [{ entity: { name: 'I_Supplier_VH', element: 'Supplier' } }]
+      @Search.defaultSearchElement: true
+      Supplier,
+
+      @Search.defaultSearchElement: true
+      DocumentReferenceID,
+      FiscalPeriod,
+      AccountingDocumentType,
+      DocumentDate,
+      @Consumption.filter.selectionType: #INTERVAL
+      PostingDate,
+      ReverseDocument,
+      ExchangeRate,
+      DocumentCurrency,
+      CompanyCodeCurrency,
+      TaxCode,
+      DocumentItemText,
+      SupplierAccountGroup,
+      @Search.defaultSearchElement: true
+      SupplierName,
+      Country,
+      @Search.defaultSearchElement: true
+      TaxNumber1,
+
+      // ---------- Moneda documento: factura (+) / abono-anulación (-) ----------
+      @Semantics.amount.currencyCode: 'DocumentCurrency'
+      @Aggregation.default: #SUM
+      case DebitCreditCode
+        when 'S' then cast( cast( 0 as abap.dec(23,2) ) - abs( cast( AmountInDocCurrency as abap.dec(23,2) ) ) as abap.curr(23,2) )
+        else          cast( abs( cast( AmountInDocCurrency as abap.dec(23,2) ) ) as abap.curr(23,2) )
+      end as AmountInDocCurrency,
+
+      @Semantics.amount.currencyCode: 'DocumentCurrency'
+      @Aggregation.default: #SUM
+      case DebitCreditCode
+        when 'S' then cast( cast( 0 as abap.dec(23,2) ) - abs( cast( WhldgTaxAmtInDocCrcy as abap.dec(23,2) ) ) as abap.curr(23,2) )
+        else          cast( abs( cast( WhldgTaxAmtInDocCrcy as abap.dec(23,2) ) ) as abap.curr(23,2) )
+      end as WhldgTaxAmtInDocCrcy,
+
+      @Semantics.amount.currencyCode: 'DocumentCurrency'
+      @Aggregation.default: #SUM
+      case DebitCreditCode
+        when 'S' then cast( cast( 0 as abap.dec(23,2) ) - abs( cast( SumAmountInDocCurrency as abap.dec(23,2) ) ) as abap.curr(23,2) )
+        else          cast( abs( cast( SumAmountInDocCurrency as abap.dec(23,2) ) ) as abap.curr(23,2) )
+      end as SumAmountInDocCurrency,
+
+      // ---------- Moneda local: factura (+) / abono-anulación (-) ----------
+      @Semantics.amount.currencyCode: 'CompanyCodeCurrency'
+      @Aggregation.default: #SUM
+      case DebitCreditCode
+        when 'S' then cast( cast( 0 as abap.dec(23,2) ) - abs( cast( AmountInCompanyCodeCurrency as abap.dec(23,2) ) ) as abap.curr(23,2) )
+        else          cast( abs( cast( AmountInCompanyCodeCurrency as abap.dec(23,2) ) ) as abap.curr(23,2) )
+      end as AmountInCompanyCodeCurrency,
+
+      @Semantics.amount.currencyCode: 'CompanyCodeCurrency'
+      @Aggregation.default: #SUM
+      case DebitCreditCode
+        when 'S' then cast( cast( 0 as abap.dec(23,2) ) - abs( cast( WhldgTaxBaseAmtInCCCrcy as abap.dec(23,2) ) ) as abap.curr(23,2) )
+        else          cast( abs( cast( WhldgTaxBaseAmtInCCCrcy as abap.dec(23,2) ) ) as abap.curr(23,2) )
+      end as WhldgTaxBaseAmtInCCCrcy,
+
+      @Semantics.amount.currencyCode: 'CompanyCodeCurrency'
+      @Aggregation.default: #SUM
+      case DebitCreditCode
+        when 'S' then cast( cast( 0 as abap.dec(23,2) ) - abs( cast( WhldgTaxAmtInCCCrcy as abap.dec(23,2) ) ) as abap.curr(23,2) )
+        else          cast( abs( cast( WhldgTaxAmtInCCCrcy as abap.dec(23,2) ) ) as abap.curr(23,2) )
+      end as WhldgTaxAmtInCCCrcy,
+
+      @Semantics.amount.currencyCode: 'CompanyCodeCurrency'
+      @Aggregation.default: #SUM
+      case DebitCreditCode
+        when 'S' then cast( cast( 0 as abap.dec(23,2) ) - abs( cast( SumAmountInCCCrcy as abap.dec(23,2) ) ) as abap.curr(23,2) )
+        else          cast( abs( cast( SumAmountInCCCrcy as abap.dec(23,2) ) ) as abap.curr(23,2) )
+      end as SumAmountInCCCrcy
+}
+
+Si al activar te marca conflicto por usar el mismo alias que el campo de la vista base, avísame. Les cambio el nombre en la vista básica, por ejemplo RawAmountInDocCurrency, y la metadata extension no se toca.
+
+Paso 3: metadata extension ZMFI_C_PANA_RETENCION
+
+El único cambio es el presentationVariant: agrego total con los siete importes. Así el total general sale por defecto, separado por moneda. El groupBy lo dejo comentado hasta que me digas por qué campo quieren los subtotales.
+
+abap
+@Metadata.layer: #CUSTOMER
+@UI.headerInfo: { typeName: 'Retención', typeNamePlural: 'Retenciones' }
+@UI.presentationVariant: [{
+  sortOrder:      [ { by: 'Supplier', direction: #ASC },
+                    { by: 'AccountingDocument', direction: #ASC } ],
+  // groupBy:     [ 'Supplier' ],      // subtotales por defecto: pendiente definir campo
+  total:          [ 'AmountInDocCurrency',
+                    'WhldgTaxAmtInDocCrcy',
+                    'SumAmountInDocCurrency',
+                    'AmountInCompanyCodeCurrency',
+                    'WhldgTaxBaseAmtInCCCrcy',
+                    'WhldgTaxAmtInCCCrcy',
+                    'SumAmountInCCCrcy' ],
+  visualizations: [ { type: #AS_LINEITEM } ]
+}]
+annotate view ZMFI_C_PANA_RETENCION with
+{
+  @EndUserText.label: 'Sociedad'
+  @UI.selectionField: [{ position: 10 }]
+  CompanyCode;
+
+  @EndUserText.label: 'Ejercicio'
+  @UI.selectionField: [{ position: 20 }]
+  @UI.lineItem:       [{ position: 40 }]
+  FiscalYear;
+
+  @EndUserText.label: 'Nº doc.'
+  @UI.selectionField: [{ position: 30 }]
+  @UI.lineItem:       [{ position: 70 }]
+  AccountingDocument;
+
+  @EndUserText.label: 'Posición'
+  AccountingDocumentItem;
+
+  @EndUserText.label: 'Tipo retención'
+  @UI.selectionField: [{ position: 40 }]
+  @UI.lineItem:       [{ position: 100 }]
+  WithholdingTaxType;
+
+  @EndUserText.label: 'Ind. retención'
+  @UI.selectionField: [{ position: 50 }]
+  @UI.lineItem:       [{ position: 110 }]
+  WithholdingTaxCode;
+
+  @EndUserText.label: 'Nº cta. A/D'
+  @UI.selectionField: [{ position: 60 }]
+  @UI.lineItem:       [{ position: 10 }]
+  Supplier;
+
+  @EndUserText.label: 'Fe. contab.'
+  @UI.selectionField: [{ position: 70 }]
+  @UI.lineItem:       [{ position: 170 }]
+  PostingDate;
+
+  @EndUserText.label: 'Clase doc.'
+  @UI.selectionField: [{ position: 80 }]
+  @UI.lineItem:       [{ position: 60 }]
+  AccountingDocumentType;
+
+  @EndUserText.label: 'Doc. anulación'
+  @UI.selectionField: [{ position: 90 }]
+  ReverseDocument;
+
+  @EndUserText.label: 'Grupo'
+  @UI.lineItem:       [{ position: 20 }]
+  SupplierAccountGroup;
+
+  @EndUserText.label: 'Referencia'
+  @UI.lineItem:       [{ position: 30 }]
+  DocumentReferenceID;
+
+  @EndUserText.label: 'Período'
+  @UI.lineItem:       [{ position: 50 }]
+  FiscalPeriod;
+
+  @EndUserText.label: 'Fecha doc.'
+  @UI.lineItem:       [{ position: 80 }]
+  DocumentDate;
+
+  @EndUserText.label: 'Indicador IVA'
+  @UI.lineItem:       [{ position: 90 }]
+  TaxCode;
+
+  @EndUserText.label: 'Tipo cambio'
+  @UI.lineItem:       [{ position: 120 }]
+  ExchangeRate;
+
+  @EndUserText.label: 'Moneda'
+  @UI.lineItem:       [{ position: 130 }]
+  DocumentCurrency;
+
+  @EndUserText.label: 'Importe'
+  @UI.lineItem:       [{ position: 140 }]
+  AmountInDocCurrency;
+
+  @EndUserText.label: 'Imp. retención MD'
+  @UI.lineItem:       [{ position: 150 }]
+  WhldgTaxAmtInDocCrcy;
+
+  @EndUserText.label: 'Sumatorio Importe Documento'
+  @UI.lineItem:       [{ position: 160 }]
+  SumAmountInDocCurrency;
+
+  @EndUserText.label: 'Texto'
+  @UI.lineItem:       [{ position: 180 }]
+  DocumentItemText;
+
+  @EndUserText.label: 'Nombre 1'
+  @UI.lineItem:       [{ position: 190 }]
+  SupplierName;
+
+  @EndUserText.label: 'País'
+  @UI.lineItem:       [{ position: 200 }]
+  Country;
+
+  @EndUserText.label: 'Nº id. fiscal'
+  @UI.lineItem:       [{ position: 210 }]
+  TaxNumber1;
+
+  @EndUserText.label: 'Moneda local'
+  CompanyCodeCurrency;
+
+  @EndUserText.label: 'Importe ML'
+  @UI.lineItem:       [{ position: 220 }]
+  AmountInCompanyCodeCurrency;
+
+  @EndUserText.label: 'Base imponible ret.'
+  @UI.lineItem:       [{ position: 230 }]
+  WhldgTaxBaseAmtInCCCrcy;
+
+  @EndUserText.label: 'Importe de retención'
+  @UI.lineItem:       [{ position: 240 }]
+  WhldgTaxAmtInCCCrcy;
+
+  @EndUserText.label: 'Sumatorio Importe Local'
+  @UI.lineItem:       [{ position: 250 }]
+  SumAmountInCCCrcy;
+}
+
+Después de activar las tres, en el binding haz Unpublish → Publish y limpia la caché en /IWFND/V4_ADMIN.
+
+Paso 4: manifest.json
+
+El único cambio es "type": "AnalyticalTable".
+
+json
+{
+  "_version": "1.60.0",
+  "sap.app": {
+    "id": "mapfre.fi.zmfipanareten",
+    "type": "application",
+    "i18n": "i18n/i18n.properties",
+    "applicationVersion": {
+      "version": "0.0.1"
+    },
+    "title": "{{appTitle}}",
+    "description": "{{appDescription}}",
+    "resources": "resources.json",
+    "sourceTemplate": {
+      "id": "@sap/generator-fiori:lrop",
+      "version": "1.33.0",
+      "toolsId": "7e42a286-0ddf-40fb-b798-bce114708254"
+    },
+    "dataSources": {
+      "annotation": {
+        "type": "ODataAnnotation",
+        "uri": "annotations/annotation.xml",
+        "settings": {
+          "localUri": "annotations/annotation.xml"
+        }
+      },
+      "mainService": {
+        "uri": "/sap/opu/odata4/sap/zmfi_ui_pana_retencion_o4/srvd/sap/zmfi_ui_pana_retencion/0001/",
+        "type": "OData",
+        "settings": {
+          "annotations": [
+            "annotation"
+          ],
+          "localUri": "localService/mainService/metadata.xml",
+          "odataVersion": "4.0"
+        }
+      }
+    }
+  },
+  "sap.ui": {
+    "technology": "UI5",
+    "icons": {
+      "icon": "",
+      "favIcon": "",
+      "phone": "",
+      "phone@2": "",
+      "tablet": "",
+      "tablet@2": ""
+    },
+    "deviceTypes": {
+      "desktop": true,
+      "tablet": true,
+      "phone": true
+    }
+  },
+  "sap.ui5": {
+    "flexEnabled": true,
+    "dependencies": {
+      "minUI5Version": "1.120.23",
+      "libs": {
+        "sap.m": {},
+        "sap.ui.core": {},
+        "sap.fe.templates": {}
+      }
+    },
+    "contentDensities": {
+      "compact": true,
+      "cozy": true
+    },
+    "models": {
+      "i18n": {
+        "type": "sap.ui.model.resource.ResourceModel",
+        "settings": {
+          "bundleName": "mapfre.fi.zmfipanareten.i18n.i18n"
+        }
+      },
+      "": {
+        "dataSource": "mainService",
+        "preload": true,
+        "settings": {
+          "operationMode": "Server",
+          "autoExpandSelect": true,
+          "earlyRequests": true
+        }
+      },
+      "@i18n": {
+        "type": "sap.ui.model.resource.ResourceModel",
+        "uri": "i18n/i18n.properties"
+      }
+    },
+    "resources": {
+      "css": []
+    },
+    "routing": {
+      "config": {},
+      "routes": [
+        {
+          "pattern": ":?query:",
+          "name": "RetencionesList",
+          "target": "RetencionesList"
+        },
+        {
+          "pattern": "Retenciones({key}):?query:",
+          "name": "RetencionesObjectPage",
+          "target": "RetencionesObjectPage"
+        }
+      ],
+      "targets": {
+        "RetencionesList": {
+          "type": "Component",
+          "id": "RetencionesList",
+          "name": "sap.fe.templates.ListReport",
+          "options": {
+            "settings": {
+              "contextPath": "/Retenciones",
+              "variantManagement": "Page",
+              "initialLoad": "Disabled",
+              "navigation": {
+                "Retenciones": {
+                  "detail": {
+                    "route": "RetencionesObjectPage"
+                  }
+                }
+              },
+              "controlConfiguration": {
+                "@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "type": "AnalyticalTable",
+                    "enableExport": true,
+                    "condensedTableLayout": true,
+                    "widthIncludingColumnHeader": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "RetencionesObjectPage": {
+          "type": "Component",
+          "id": "RetencionesObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "options": {
+            "settings": {
+              "editableHeaderContent": false,
+              "contextPath": "/Retenciones"
+            }
+          }
+        }
+      }
+    }
+  },
+  "sap.fiori": {
+    "registrationIds": [],
+    "archeType": "transactional"
+  },
+  "sap.fe": {
+    "app": {
+      "enableLazyLoading": true
+    }
+  }
+}
+Casos de prueba
+
+Valida estos documentos de la sociedad 0215, ejercicio 2026:
+
+Documento	Esperado
+50000010 y 50000012, facturas RE	Todo en positivo, mismos importes que hoy
+50000011 y 50000013, MR8M	Todo en negativo
+KR 50000002 y 50000004	Positivo
+KG 50000003 y 50000005	Negativo
+Documento del 31.10.2026	Sigue saliendo dos veces, una con retención 0
+Cualquier ZP	Ya no sale
+Total general	Una línea por moneda, con facturas y anulaciones compensadas
+Un detalle de la AnalyticalTable que hay que saber
+
+La tabla agrupa las filas que tienen los mismos valores en todas las columnas visibles. Si un usuario oculta Nº doc. o Tipo retención desde la configuración, varias filas se pueden juntar en una sola y sumar sus importes. Mientras esas dos columnas estén visibles, cada fila de WITH_ITEM se mantiene separada.
+
+Pendiente
+
+¿Por qué campo quieren los subtotales por defecto? Por proveedor, por indicador de retención o por clase de documento. Con eso descomento el groupBy. De todas formas, el usuario ya puede agrupar por cualquier columna desde el engrane de la tabla.
+
+Para pasar tus otras apps a AnalyticalTable bastan dos cosas: @Aggregation.default: #SUM en los importes de la vista de consumo y cambiar el type en el manifest. Cuando terminemos esta, vamos una por una.
+************************************************************************************************************************************************
+************************************************************************************************************************************************
+************************************************************************************************************************************************
+************************************************************************************************************************************************
 {
   "_version": "1.60.0",
   "sap.app": {
