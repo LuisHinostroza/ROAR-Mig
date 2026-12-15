@@ -1,4 +1,47 @@
+  CONCATENATE p_header-infnum p_header-sernum p_header-offcod INTO p_documentheader-ref_doc_no SEPARATED BY '.'.
 
+*>> LUISHIN 15.12.2026 Ejercicio/período derivados por la BAPI
+* Si el ledger (o el ledger representativo del grupo) tiene una variante
+* de ejercicio distinta a la de la sociedad, no se informan ejercicio ni
+* período: la BAPI los deriva de la fecha de contabilización según la
+* variante del ledger. Informarlos desde la fecha del documento (año
+* natural) provoca F5 567.
+  DATA: lv_rldnr_rep   TYPE rldnr,
+        lv_periv_ldg   TYPE periv,
+        lv_periv_bukrs TYPE periv.
+
+  IF p_header-gruled IS NOT INITIAL.
+*   Ledger representativo del grupo
+    SELECT SINGLE rldnr
+      FROM fagl_tldgrp_map
+      INTO @lv_rldnr_rep
+     WHERE ldgrp     = @p_header-gruled
+       AND represent = @abap_true.
+    IF sy-subrc <> 0.
+*     Si no es un grupo definido, se trata como ledger
+      lv_rldnr_rep = p_header-gruled.
+    ENDIF.
+
+*   Variante de ejercicio del ledger para la sociedad
+    SELECT SINGLE periv
+      FROM finsc_ld_cmp
+      INTO @lv_periv_ldg
+     WHERE rldnr = @lv_rldnr_rep
+       AND bukrs = @p_header-rbukrs.
+
+*   Variante de ejercicio de la sociedad
+    SELECT SINGLE periv
+      FROM t001
+      INTO @lv_periv_bukrs
+     WHERE bukrs = @p_header-rbukrs.
+
+    IF lv_periv_ldg IS NOT INITIAL AND lv_periv_ldg <> lv_periv_bukrs.
+      CLEAR: p_documentheader-fisc_year,
+             p_documentheader-fis_period.
+    ENDIF.
+  ENDIF.
+*<< LUISHIN 15.12.2026
+ENDFORM.
 15.12.2026                                                                                                                                                                                                                                                                                                                                                                                                                                Salida dinámica de lista                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      1
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
