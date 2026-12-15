@@ -1,3 +1,3521 @@
+11;0117;004;9;0001;20260630;ARS;ZS;20260630;GG
+22;0117;004;9;0001;20260630;ARS;2010630600;;;20260630;;;;;;;00900;;;;;;;;Carga de saldos;;H;000000000001334882;000000000001334882;SALDO MENSUAL 30.06.2026;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+22;0117;004;9;0001;20260630;ARS;2010630600;;;20260630;;;;;;;;;;;;;;;Carga de saldos;;D;000000032755257914;000000032755257914;SALDO MENSUAL 30.06.2026;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+22;0117;004;9;0001;20260630;ARS;2010630600;;;20260630;;;;;;;;;;;;;;;Carga de saldos;;H;000001187516765297;000001187516765297;SALDO MENSUAL 30.06.2026;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+22;0117;004;9;0001;20260630;ARS;2010630600;;;20260630;;;;;;;;;;;;;;;Carga de saldos;;D;000000051343855934;000000051343855934;SALDO MENSUAL 30.06.2026;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+22;0117;004;9;0001;20260630;ARS;9999999996;;;20260630;;;;;;;;;;;;;;;Carga de saldos;;D;000001103418986331;000001103418986331;SALDO MENSUAL 30.06.2026;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+33;0117;004;9;0001;20260630;ARS;000001187518100179;000001187518100179
+11;0117;004;9;0002;20260630;USD;ZS;20260630;GG
+22;0117;004;9;0002;20260630;USD;2010630600;;;20260630;;;;;;;;;;;;;;;Carga de saldos;;H;000000000151264109;000000056372713241;SALDO MENSUAL 30.06.2026;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+22;0117;004;9;0002;20260630;USD;2010630600;;;20260630;;;;;;;;;;;;;;;Carga de saldos;;D;000000000803601100;000001150764275200;SALDO MENSUAL 30.06.2026;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+22;0117;004;9;0002;20260630;USD;2010630600;;;20260630;;;;;;;;;;;;;;;Carga de saldos;;H;000000000000000001;000000000000001443;SALDO MENSUAL 30.06.2026;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+22;0117;004;9;0002;20260630;USD;9999999996;;;20260630;;;;;;;;;;;;;;;Carga de saldos;;H;000000000652336990;000001094391560516;SALDO MENSUAL 30.06.2026;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+33;0117;004;9;0002;20260630;USD;000000000803601100;000000000803601100
+
+*&---------------------------------------------------------------------*
+*& Report ZMFIR_CARGA_SALDOS
+*&---------------------------------------------------------------------*
+*&
+*&---------------------------------------------------------------------*
+REPORT zmfir_carga_saldos_s4ro.
+
+INCLUDE zmfir_carga_saldos_s4ro_top.
+*INCLUDE zmfir_carga_saldos_top.
+INCLUDE zmfir_carga_saldos_s4ro_f01.
+*INCLUDE zmfir_carga_saldos_f01.
+
+* MATCHCODES
+AT SELECTION-SCREEN ON VALUE-REQUEST FOR p_dir.
+  PERFORM f_f4_filename_dir CHANGING p_dir.
+
+AT SELECTION-SCREEN ON VALUE-REQUEST FOR p_dir_e.
+  PERFORM f_f4_filename_dir CHANGING p_dir_e.
+
+AT SELECTION-SCREEN ON VALUE-REQUEST FOR p_dir_p.
+  PERFORM f_f4_filename_dir CHANGING p_dir_p.
+***************************************************************
+AT SELECTION-SCREEN ON VALUE-REQUEST FOR p_file.
+  PERFORM f_f4_filename CHANGING p_file.
+
+AT SELECTION-SCREEN ON VALUE-REQUEST FOR p_file_e.
+  PERFORM f_f4_filename CHANGING p_file_e.
+
+AT SELECTION-SCREEN ON VALUE-REQUEST FOR p_file_p.
+  PERFORM f_f4_filename CHANGING p_file_p.
+
+AT SELECTION-SCREEN OUTPUT.
+  PERFORM f_ocultarcampos.
+
+START-OF-SELECTION.
+  DATA: lv_error TYPE c.
+  PERFORM f_valida_rutas CHANGING lv_error.
+  PERFORM f_check_part CHANGING lv_error.
+  CHECK lv_error IS INITIAL.
+  PERFORM f_init.
+  PERFORM f_read_directory .
+
+  MESSAGE 'Ejecución finalizada, revise LOG' TYPE 'I'.
+  IF it_master IS NOT INITIAL.
+
+  ENDIF.
+*&---------------------------------------------------------------------*
+*& Include          ZMFIR_CARGA_SALDOS_TOP
+*&---------------------------------------------------------------------*
+
+TYPES: BEGIN OF ty_header,
+         rectyp(2)," Tipo de Registro
+         rbukrs(4)," Código de la Sociedad Financiera
+         infnum(3)," Número de Interface
+         sernum(1)," Número de serie
+         offcod(4),"
+         posdat(8)," Fecha de contabilización
+         curr(3)," Moneda del saldo cuenta de mayor
+         intcod(2)," Clase de documento del asiento de migración
+         docdate(8)," Fecha de documento
+         gruled(2)," Ledger
+       END OF   ty_header,
+       BEGIN OF ty_items,
+         rectyp(2)," Tipo de Registro
+         rbukrs(4)," Código de la Sociedad Financiera
+         intnum(3)," Número de Interface
+         senum(1)," Número de serie
+         offcod(4),"
+         posdat(8)," Fecha de contabilización
+         curr(3)," Moneda del saldo cuenta de mayor
+         racct(10)," Cuenta de Mayor GL
+         rzzc08(3)," Origen grupo 6
+         thirp(16),"
+         valdate(8)," Fecha Valor
+         zzc09(3)," Código Concepto
+         vbund(6)," Sociedad GL
+         trant(3)," Tipo de Transacción
+         rbusa(4)," División
+         rcntr(10)," Centro de Coste
+         rzzc07(16)," Clave Productor
+         rzzc01(9)," Línea de Negocio (Cobertura actual en ECC)
+         rzzc02(4)," Línea de Negocio (Modalidad actual en ECC)
+         rzzc03(1)," Nueva Producción Cartera
+         anln1(12)," Activo Fijo
+         othea(10)," Otras asignaciones
+*         rzzc13(6)," Código de Empleado
+         rzzc13(8)," Código de Empleado "ALF
+         rzzc06(8)," Código de Servicio
+         zzc04(3)," Cartera de Inversión
+         assia(18)," Asignación
+         negap(1)," Contabilización negativa
+         debitcr(1)," Indicador Debe / Haber
+* MVSALV2 - 28.10.2022 - Aumentar tamaños de cantidades - INICIO
+*         hslxx(14)," Importe en moneda documento
+*         hslxx2(14)," Importe en moneda local
+         hslxx(18)," Importe en moneda documento
+         hslxx2(18)," Importe en moneda local
+* MVSALV2 - 28.10.2022 - FIN
+         concc(50)," Texto posición de documento
+         rzzc11(4)," Canal
+         taxc(2)," Código Impuesto
+         expi(8)," Cargos por tipo de cambio
+         issu(8)," Cargos por tipo de cambio de la fecha de emisión
+         prev(10)," Número de registro maestro previo
+         partner(4)," Tipo de Banco Interlocutor
+         custo(10)," Pedido de Compra
+         asset(8)," Fecha valor Activo Fijo
+         paymm(1)," Método de Pago
+         housb(5)," Banco Propio
+         anln2(4)," Subnúmero de activo fijo
+         swenr(8)," Unidad Económica
+         clave(4)," Clave de Gastos
+         sempsl(5)," Unidad Liquidadora
+         fecliq(8)," Fecha referencia Liquidación
+         recnnr(30)," Número de Contrato
+         paymb(1)," Bloqueo de Pago
+         taxt(2)," Tipo de Impuesto
+         brokb(20)," Broker
+         reasr(12)," Reasegurador
+         segms(10)," Segmento
+         nro12(4)," Contrato de Reaseguro
+         paisp(4)," País
+         zz0010(10)," Tabla de reparto
+         zz0008(10)," Destino
+         zz0001(9),
+         imkey(50),
+         dabrz(8),
+       END OF   ty_items,
+       BEGIN OF ty_foot,
+         rectyp(2)," Tipo de Registro
+         rbukrs(4)," Código de la Sociedad Financiera
+         infnum(3)," Número de Interface
+         sernum(1)," Número de serie
+         ofcc(4),"
+         postd(8)," Fecha de contabilización
+         curr(3)," Moneda del saldo cuenta de mayor
+* MVSALV2 - 28.10.2022 - Aumentar tamaños de cantidades - INICIO
+*         totald(14)," Importe Total Documento: DEBE
+*         totalcr(14)," Importe Total Documento: HABER
+         totald(18)," Importe Total Documento: DEBE
+         totalcr(18)," Importe Total Documento: HABER
+* MVSALV2 - 28.10.2022 - FIN
+       END OF   ty_foot,
+
+       BEGIN OF ty_datos_fich,
+         line TYPE c LENGTH 1000,
+       END OF ty_datos_fich,
+       BEGIN OF ty_t001,
+         bukrs TYPE t001-bukrs,
+         waers TYPE t001-waers,
+         ktopl TYPE t001-ktopl,
+         fstva TYPE t001-fstva,
+         spras TYPE t001-spras,
+       END OF ty_t001,
+
+       BEGIN OF ty_skb1,
+         saknr TYPE skb1-saknr,
+         mitkz TYPE skb1-mitkz,
+       END OF ty_skb1,
+
+       BEGIN OF ty_zco001,
+         zz0001 TYPE zco001-zz0001,
+         zco02  TYPE zco001-zco02,
+       END OF ty_zco001,
+
+       BEGIN OF ty_zco004,
+         zz0004 TYPE zco004-zz0004,
+         zz0014 TYPE zco004-zz0014,
+       END OF ty_zco004,
+
+       BEGIN OF ty_tcurx,
+         currkey TYPE tcurx-currkey,
+         currdec TYPE tcurx-currdec,
+       END OF ty_tcurx,
+*>TINGUAR 23/09/2021 Código concepto en tabla ZMFIT_MAP_CO_CON
+       BEGIN OF ty_map_co_con,
+         bukrs      TYPE bukrs,
+         shkzg      TYPE shkzg,
+         hkont_from TYPE hkont,
+         hkont_to   TYPE hkont,
+         zz0012     TYPE zz0012,
+       END OF ty_map_co_con.
+*<TINGUAR 23/09/2021 Código concepto en tabla ZMFIT_MAP_CO_CON
+
+*ini ALF 14/10/2024
+TYPES: BEGIN OF ty_zcoxxx,
+         campo(6) type c,
+         zz00xx(30) TYPE c,
+       END OF ty_zcoxxx.
+
+       data it_zcoxxx type STANDARD TABLE OF ty_zcoxxx.
+*fin ALF 14/10/2024
+
+DATA: lv_obj_type          LIKE bapiache09-obj_type,
+      lv_obj_key           LIKE bapiache09-obj_key,
+      lv_obj_sys           LIKE bapiache09-obj_sys,
+      lv_bukrs             TYPE bukrs,
+      lv_budat             TYPE bkpf-budat,
+      lv_blart             TYPE bkpf-blart,
+      st_documentheader    LIKE bapiache09,
+      st_customercpd       LIKE bapiacpa09,
+      st_contractheader    LIKE bapiaccahd,
+      it_accountgl         LIKE bapiacgl09 OCCURS 0 WITH HEADER LINE,
+      it_accountgl_aux         LIKE bapiacgl09 OCCURS 0 WITH HEADER LINE,
+      it_accountreceivable LIKE bapiacar09 OCCURS 0 WITH HEADER LINE,
+      it_accountpayable    LIKE bapiacap09 OCCURS 0 WITH HEADER LINE,
+      it_accounttax        LIKE bapiactx09 OCCURS 0 WITH HEADER LINE,
+      it_currencyamount    LIKE bapiaccr09 OCCURS 0 WITH HEADER LINE,
+      it_criteria          LIKE bapiackec9 OCCURS 0 WITH HEADER LINE,
+      it_valuefield        LIKE bapiackev9 OCCURS 0 WITH HEADER LINE,
+      it_extension1        LIKE bapiacextc OCCURS 0 WITH HEADER LINE,
+      it_return            LIKE bapiret2   OCCURS 0 WITH HEADER LINE,
+      it_paymentcard       LIKE bapiacpc09 OCCURS 0 WITH HEADER LINE,
+      it_contractitem      LIKE bapiaccait OCCURS 0 WITH HEADER LINE,
+      it_extension2        LIKE bapiparex  OCCURS 0 WITH HEADER LINE,
+      it_realestate        LIKE bapiacre09 OCCURS 0 WITH HEADER LINE,
+      it_accountwt         LIKE bapiacwt09 OCCURS 0 WITH HEADER LINE,
+      it_tcurx             TYPE STANDARD TABLE OF ty_tcurx,
+      wa_tcurx             LIKE LINE OF it_tcurx.
+
+" Campos Analíticos
+DATA: it_zco001 TYPE STANDARD TABLE OF ty_zco001,
+      wa_zco001 LIKE LINE OF it_zco001,
+      it_zco002 TYPE STANDARD TABLE OF zz0002,
+      wa_zco002 LIKE LINE OF it_zco002,
+      it_zco003 TYPE STANDARD TABLE OF zz0003,
+      wa_zco003 LIKE LINE OF it_zco003,
+      it_zco004 TYPE STANDARD TABLE OF ty_zco004,
+      wa_zco004 LIKE LINE OF it_zco004,
+      it_zco005 TYPE STANDARD TABLE OF zz0005,
+      wa_zco005 LIKE LINE OF it_zco005,
+      it_zco006 TYPE STANDARD TABLE OF zz0006,
+      wa_zco006 LIKE LINE OF it_zco006,
+      it_zco007 TYPE STANDARD TABLE OF zz0007,
+      wa_zco007 LIKE LINE OF it_zco007,
+      it_zco008 TYPE STANDARD TABLE OF zz0008,
+      wa_zco008 LIKE LINE OF it_zco008,
+      it_zco009 TYPE STANDARD TABLE OF zz0009,
+      wa_zco009 LIKE LINE OF it_zco009,
+      it_zco010 TYPE STANDARD TABLE OF zz0010,
+      wa_zco010 LIKE LINE OF it_zco010,
+      it_zco011 TYPE STANDARD TABLE OF zz0011,
+      wa_zco011 LIKE LINE OF it_zco011,
+      it_zco012 TYPE STANDARD TABLE OF zz0012,
+      wa_zco012 LIKE LINE OF it_zco012,
+      it_zco013 TYPE STANDARD TABLE OF zz0013,
+      wa_zco013 LIKE LINE OF it_zco013.
+
+*     Declaraciones tablas internas ALV
+DATA: t_alv_fieldcat TYPE slis_t_fieldcat_alv,
+      t_alv_event    TYPE TABLE OF slis_alv_event,
+      t_alv_sort     TYPE slis_t_sortinfo_alv,
+      t_alv_header   TYPE slis_t_listheader,
+
+*     Declaraciones estructuras ALV
+      w_alv_layout   TYPE  slis_layout_alv,
+      w_alv_event    TYPE slis_alv_event,
+      w_alv_sort     TYPE slis_sortinfo_alv,
+      w_alv_header   TYPE slis_listheader.
+
+DATA: it_header     TYPE STANDARD TABLE OF ty_header,
+      wa_header     LIKE LINE OF it_header,
+      it_items      TYPE STANDARD TABLE OF ty_items,
+      wa_items      LIKE LINE OF it_items,
+      it_foot       TYPE STANDARD TABLE OF ty_foot,
+      wa_foot       LIKE LINE OF it_foot,
+      it_datos_fich TYPE STANDARD TABLE OF ty_datos_fich,
+      wa_datos_fich LIKE LINE OF it_datos_fich,
+      lv_itemno_acc TYPE bapiacgl09-itemno_acc,
+      it_stat_campo TYPE STANDARD TABLE OF zmfi_st_status_campo,
+      wa_stat_campo LIKE LINE OF it_stat_campo,
+      lw_t001       TYPE ty_t001,
+      lt_return     TYPE STANDARD TABLE OF zerror_aa,
+      lt_error      TYPE STANDARD TABLE OF zerror_aa,
+      wa_error      TYPE zerror_aa,
+      w_return      LIKE LINE OF it_return,
+      it_skb1       TYPE STANDARD TABLE OF ty_skb1,
+      wa_skb1       LIKE LINE OF it_skb1,
+      it_ctrl_regis TYPE STANDARD TABLE OF zmfit_ctrl_regis,
+      wa_ctrl_regis LIKE LINE OF it_ctrl_regis,
+      it_ctrl_log_e TYPE STANDARD TABLE OF zmfit_ctrl_log_e,
+      wa_ctrl_log_e LIKE LINE OF it_ctrl_log_e,
+      it_ctrl_relac TYPE STANDARD TABLE OF zmfit_ctrl_relac,
+      wa_ctrl_relac LIKE LINE OF it_ctrl_relac,
+      lv_xnegp      TYPE c.
+
+*>TINGUAR 23/09/2021 Código concepto en tabla ZMFIT_MAP_CO_CON
+DATA: t_map_co_con TYPE STANDARD TABLE OF ty_map_co_con.
+*<TINGUAR 23/09/2021 Código concepto en tabla ZMFIT_MAP_CO_CON
+
+TYPES: BEGIN OF ty_master,
+         header     LIKE it_header,
+         items      LIKE it_items,
+         foot       LIKE it_foot,
+         accounts   LIKE it_accountgl[],
+         ctrl_regis LIKE wa_ctrl_regis,
+         ctrl_log_e LIKE it_ctrl_log_e,
+         ctrl_relac LIKE it_ctrl_relac,
+         status     TYPE c,
+         xnegp      TYPE c,
+       END OF ty_master,
+
+       BEGIN OF ty_campos,
+         tip   TYPE c LENGTH 10,
+         ecc   TYPE c LENGTH 10,
+         s4h   TYPE c LENGTH 10,
+         stat  TYPE c LENGTH 30,
+         con   TYPE c LENGTH 10,
+         bukrs TYPE bukrs,
+       END OF ty_campos,
+
+       BEGIN OF ty_ska1,
+         saknr TYPE ska1-saknr,
+         xbilk TYPE ska1-xbilk,
+       END OF ty_ska1.
+
+TYPES: BEGIN OF ty_zfi73.
+         INCLUDE STRUCTURE zfi73.
+TYPES: END OF ty_zfi73.
+
+DATA: error_flag,
+      bapi_idoc_status        LIKE                   bdidocstat-status,
+*        lv_itemno_acc           TYPE                    posnr_acc,
+      lv_total_reg            TYPE                   i,
+      lv_tabix                TYPE                   sy-tabix,
+      lv_num_doc              TYPE                   p           DECIMALS 2,
+      lt_accountgl            TYPE STANDARD TABLE OF bapiacgl09,
+      lw_accountgl_copia      TYPE                   bapiacgl09,
+      lt_accountreceivable    TYPE STANDARD TABLE OF bapiacar09,
+      lt_accountpayable       TYPE STANDARD TABLE OF bapiacap09,
+      lt_accounttax           TYPE STANDARD TABLE OF bapiactx09,
+      lt_accountpayable2      TYPE STANDARD TABLE OF bapiacap09,
+      lt_currencyamount       TYPE STANDARD TABLE OF bapiaccr09,
+      lt_currencyamount_10    TYPE STANDARD TABLE OF bapiaccr09,
+      lw_currencyamount_copia TYPE                   bapiaccr09,
+      lt_extension1           TYPE STANDARD TABLE OF bapiacextc,
+      lt_realestate           TYPE STANDARD TABLE OF bapiacre09,
+      lv_extension1           TYPE                   char10      VALUE '0000000000',
+      lv_posicion             TYPE                   posnr,
+      lv_imp_pos              TYPE                   bapidoccur,    " Importe en moneda de documento positivo
+      lv_imp_neg              TYPE                   bapidoccur,    " Importe en moneda de documento negativo
+      lv_imp_cero             TYPE                   bapidoccur,    " Importe en moneda de documento calculado
+      lv_imp_cero_aux         TYPE                   bapidoccur,    " Importe en moneda de documento calculado
+      lv_imp_lcl_p            TYPE                   bapidoccur_31, " Importe en moneda de documento calculado
+      lv_imp_lcl_n            TYPE                   bapidoccur_31, " Importe en moneda de documento calculado
+      lv_imp_lcl_cero         TYPE                   bapidoccur_31, " Importe en moneda de documento calculado
+*        lt_return               TYPE STANDARD TABLE OF zerror_aa,
+      lv_return               TYPE                   xfeld,         " variable para comprobar si hay errores en las validaciones de tax
+      lv_variable             TYPE                   xfeld,
+      lt_tax_queue            TYPE STANDARD TABLE OF zmfit_tax_queue,
+      lw_bseg                 TYPE                   bseg,
+      lv_monat                TYPE                   monat,
+      lv_gjahr                TYPE                   gjahr,
+      lv_znumasi              TYPE                   znumasi,
+      lv_znumser              TYPE                   znumser,
+      lv_zofcont              TYPE                   zofcont,
+*        lv_blart                TYPE                   blart,
+      lv_cpudt                TYPE                   cpudt,
+      lv_segnam               TYPE                   edilsegtyp,
+*        lv_bukrs                TYPE                   bukrs,
+*        lv_budat                TYPE                   budat,
+      lv_flag_error           TYPE c,
+      lv_return_valid         TYPE c.
+
+TYPES: BEGIN OF ty_bapi_post,
+         id                   TYPE i,
+         obj_type             LIKE lv_obj_type,
+         obj_key              LIKE lv_obj_key,
+         obj_sys              LIKE lv_obj_sys,
+         documentheader       LIKE st_documentheader,
+         customercpd          LIKE st_customercpd,
+         contractheader       LIKE st_contractheader,
+         lt_accountgl         LIKE lt_accountgl,
+         lt_accountreceivable LIKE lt_accountreceivable,
+         lt_accountpayable    LIKE lt_accountpayable,
+         accounttax           LIKE it_accounttax[],
+         lt_currencyamount    LIKE lt_currencyamount,
+         criteria             LIKE it_criteria[],
+         valuefield           LIKE it_valuefield[],
+         lt_extension1        LIKE lt_extension1,
+         return               LIKE it_return[],
+         paymentcard          LIKE it_paymentcard[],
+         contractitem         LIKE it_contractitem[],
+         extension2           LIKE it_extension2[],
+         realestate           LIKE lt_realestate[],
+         accountwt            LIKE it_accountwt[],
+       END OF ty_bapi_post.
+
+DATA: it_bapi_post TYPE STANDARD TABLE OF ty_bapi_post,
+      wa_bapi_post LIKE LINE OF it_bapi_post.
+DATA: ifile2     TYPE TABLE OF  salfldir WITH HEADER LINE.
+DATA: ifile     TYPE TABLE OF string WITH HEADER LINE.
+
+
+DATA: it_campos TYPE STANDARD TABLE OF ty_campos,
+      wa_campos LIKE LINE OF it_campos.
+
+DATA: it_master TYPE STANDARD TABLE OF ty_master,
+      wa_master LIKE LINE OF it_master,
+      it_ska1   TYPE STANDARD TABLE OF ty_ska1,
+      wa_ska1   LIKE LINE OF it_ska1,
+      wa_cte_co TYPE zfi_ctes_co,
+      lv_imkey  TYPE viscsu-imkey.
+
+CONSTANTS: c_11       TYPE c LENGTH 2 VALUE '11',
+           c_22       TYPE c LENGTH 2 VALUE '22',
+           c_33       TYPE c LENGTH 2 VALUE '33',
+           c_sep      TYPE c LENGTH 1 VALUE ';',
+           c_spras    TYPE sy-langu VALUE 'S',
+           c_a        TYPE mitkz VALUE 'A',
+           c_d        TYPE mitkz VALUE 'D',
+           c_k        TYPE mitkz VALUE 'K',
+           c_exc      TYPE c LENGTH 5 VALUE 'EXC',
+           c_exc2     TYPE c LENGTH 5 VALUE 'EXC2',
+           c_buk      TYPE c LENGTH 5 VALUE 'BUK',
+           c_bseg     TYPE c LENGTH 5 VALUE 'BSEG',
+           c_o        TYPE c LENGTH 1 VALUE 'O',
+           c_1        TYPE zstatus_tx VALUE '1',
+           c_n        TYPE zpartido VALUE 'N',
+           c_recibido TYPE zstatus_dc VALUE '01',
+           c_dupl     TYPE zstatus_dc VALUE '02',
+           c_error    TYPE zstatus_dc VALUE '08',
+           c_ok       TYPE zstatus_dc VALUE '09',
+           c_e        TYPE c VALUE 'E',
+           c_s        TYPE c VALUE 'S',
+           c_zs       TYPE c LENGTH 2 VALUE 'ZS',
+           c_zr       TYPE c LENGTH 2 VALUE 'ZR',
+           c_rt       TYPE c LENGTH 2 VALUE 'RT',
+           c_p        TYPE c VALUE 'P',
+           c_i        TYPE c VALUE 'I',
+           gc_input   TYPE c VALUE 'I',
+           gc_output  TYPE c VALUE 'O',
+           gc_999996  TYPE bseg-hkont VALUE '0000999996',
+           c_pernr(5) TYPE c VALUE 'PERNR'. "ALF
+
+*>TINGUAR 30/09/2021 Sociedades PT/IT
+CONSTANTS: c_prog_bukrs TYPE sycprog VALUE 'ZBUKRS_PT_IT',
+           c_name_bukrs TYPE char10  VALUE 'BUKRS'.
+DATA: r_bukrs TYPE RANGE OF bukrs.
+*<TINGUAR 30/09/2021 Sociedades PT/IT
+*>HLMEDR1 12/12/2023 Sociedades ROCO
+CONSTANTS: c_prog_roco   TYPE sycprog VALUE 'ZMFIR_CARGA_SALDOS_S4RO',
+           c_name_cobmod TYPE char10  VALUE 'COBMOD'.
+CONSTANTS: lc_reg_max TYPE i VALUE '998'.
+
+DATA: r_bukrs2 TYPE RANGE OF bukrs.
+*<HLMEDR1 12/12/2023 Sociedades ROCO
+
+FIELD-SYMBOLS: <lv_value>  TYPE any,
+               <lv_value_item>  TYPE any,
+               <lv_stat>   TYPE any,
+               <lv_cons>   TYPE any,
+               <wa_master> TYPE ty_master.
+SELECTION-SCREEN BEGIN OF BLOCK b0 WITH FRAME TITLE TEXT-004.
+  SELECTION-SCREEN BEGIN OF BLOCK b1 WITH FRAME TITLE TEXT-001.
+    PARAMETERS: rb_local RADIOBUTTON GROUP rad1 USER-COMMAND cmd DEFAULT 'X',
+                rb_ftp   RADIOBUTTON GROUP rad1.
+
+  SELECTION-SCREEN END OF BLOCK b1.
+* Rutas
+  SELECTION-SCREEN BEGIN OF BLOCK b2 WITH FRAME TITLE TEXT-002.
+
+    PARAMETERS p_file TYPE string MODIF ID b3.
+    PARAMETERS: p_dir TYPE salfile-longname MODIF ID b4.
+
+  SELECTION-SCREEN END OF BLOCK b2.
+
+  SELECTION-SCREEN BEGIN OF BLOCK b3 WITH FRAME TITLE TEXT-003.
+
+    PARAMETERS p_file_p TYPE string MODIF ID b3.
+    PARAMETERS p_file_e TYPE string MODIF ID b3.
+**************************************************
+    PARAMETERS: p_dir_p TYPE salfile-longname MODIF ID b4.
+    PARAMETERS: p_dir_e TYPE salfile-longname MODIF ID b4.
+
+  SELECTION-SCREEN END OF BLOCK b3.
+
+*>TINGUAR 16/09/2021 No cargar campo división
+  SELECTION-SCREEN BEGIN OF BLOCK b4 WITH FRAME TITLE TEXT-005.
+    PARAMETERS cb_divi AS CHECKBOX.
+    PARAMETERS cb_simp AS CHECKBOX.
+*    PARAMETERS p_part TYPE n LENGTH 3 DEFAULT 998 OBLIGATORY.
+    PARAMETERS p_part TYPE n LENGTH 3 DEFAULT 950 OBLIGATORY.
+  SELECTION-SCREEN END OF BLOCK b4.
+*<TINGUAR 16/09/2021 No cargar campo división
+
+SELECTION-SCREEN END OF BLOCK b0.
+
+*&---------------------------------------------------------------------*
+*& Include          ZMFIR_CARGA_SALDOS_F01
+*&---------------------------------------------------------------------*
+*&---------------------------------------------------------------------*
+*& Form F_F4_FILENAME_DIR
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_f4_filename_dir CHANGING p_dire.
+  DATA: lv_path TYPE string.
+  CALL FUNCTION '/SAPDMC/LSM_F4_SERVER_FILE'
+    EXPORTING
+      directory        = ''
+      filemask         = 'directory'
+    IMPORTING
+      serverfile       = lv_path
+    EXCEPTIONS
+      canceled_by_user = 1
+      OTHERS           = 2.
+  IF sy-subrc EQ 0.
+    MOVE lv_path TO p_dire.
+  ENDIF.
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_F4_FILENAME
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*&      --> P_RRCLOG
+*&---------------------------------------------------------------------*
+FORM f_f4_filename CHANGING p_filee.
+  DATA: lv_title TYPE string VALUE 'Ruta archivos Carga BP',
+        lv_file  TYPE string.
+
+  CALL METHOD cl_gui_frontend_services=>directory_browse
+    EXPORTING
+      window_title    = lv_title
+*     initial_folder  =
+    CHANGING
+      selected_folder = lv_file.
+  IF lv_file IS NOT INITIAL.
+    MOVE lv_file TO p_filee.
+  ENDIF.
+
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_OCULTARCAMPOS
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_ocultarcampos.
+
+  CONSTANTS: c_active   TYPE c VALUE '1',
+             c_inactive TYPE c VALUE '0',
+             c_group_b3 TYPE char2 VALUE 'B3',
+             c_group_b4 TYPE char2 VALUE 'B4'.
+  LOOP AT SCREEN.
+
+    IF rb_local EQ abap_true.
+      IF screen-group1 = c_group_b3.
+        screen-active = c_active.
+      ENDIF.
+    ELSE.
+      IF screen-group1 = c_group_b3.
+        screen-active = c_inactive.
+      ENDIF.
+    ENDIF.
+    IF rb_ftp EQ abap_true.
+      IF screen-group1 = c_group_b4.
+        screen-active = c_active.
+      ENDIF.
+    ELSE.
+      IF screen-group1 = c_group_b4.
+        screen-active = c_inactive.
+      ENDIF.
+    ENDIF.
+    MODIFY SCREEN.
+  ENDLOOP.
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_READ_DIRECTORY
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_read_directory .
+* Ficheros
+  DATA: lv_tipo   TYPE c LENGTH 3,
+        lv_file   TYPE string,
+        lv_status TYPE c.
+  CLEAR lv_xnegp.
+
+*  Guardar los logs en las tablas/
+*ZMFIT_CTRL_REGIS
+*ZMFIT_CTRL_LOG_E
+*ZMFIT_CTRL_RELAC
+  REFRESH: ifile, ifile2.
+  IF rb_ftp EQ abap_true.
+    PERFORM f_read_dir USING p_dir.
+  ELSE.
+    PERFORM f_read_file USING p_file.
+  ENDIF.
+  LOOP AT ifile.
+    IF ifile(2) NE c_zs AND ifile(2) NE c_zr AND ifile(2) NE c_rt.
+      CONTINUE.
+    ENDIF.
+    REFRESH: it_header, it_items, it_foot, it_master, it_datos_fich.
+    CLEAR: lv_file, lv_status.
+**      Obtiene fichero
+    IF rb_ftp EQ abap_true.
+      CONCATENATE p_dir ifile INTO lv_file SEPARATED BY '/'.
+      PERFORM f_obtener_fichero_servidor USING lv_file.
+    ELSE.
+
+      CONCATENATE p_file ifile INTO lv_file SEPARATED BY '\'.
+      PERFORM f_obtener_fichero_local USING lv_file.
+    ENDIF.
+    IF it_datos_fich IS NOT INITIAL.
+      PERFORM f_separa_campos USING ifile.
+    ELSE.
+
+    ENDIF.
+    LOOP AT it_master ASSIGNING <wa_master>.
+      CLEAR: lv_return_valid, it_ctrl_relac[], it_ctrl_log_e[].
+      PERFORM f_es_duplicado CHANGING lv_return_valid.
+      IF lv_return_valid IS INITIAL.
+        PERFORM f_set_status USING c_recibido.
+
+        PERFORM f_genera_doc.
+
+      ELSE.
+        <wa_master>-status = c_p.
+      ENDIF.
+
+      IF lv_status EQ c_e.
+      ELSE.
+        lv_status = <wa_master>-status.
+      ENDIF.
+    ENDLOOP.
+    PERFORM f_move_files USING lv_status ifile.
+  ENDLOOP.
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_READ_LOCAL
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_read_local.
+*  DATA: it_files TYPE STANDARD TABLE OF char255,
+*        wa_files LIKE LINE OF it_files,
+*        lv_count TYPE i,
+*        lv_tipo  TYPE c LENGTH 3.
+*  CALL METHOD cl_gui_frontend_services=>directory_list_files
+*    EXPORTING
+*      directory                   = p_file
+**     filter                      = '*.*'
+*      files_only                  = abap_true
+**     directories_only            =
+*    CHANGING
+*      file_table                  = it_files
+*      count                       = lv_count
+*    EXCEPTIONS
+*      cntl_error                  = 1
+*      directory_list_files_failed = 2
+*      wrong_parameter             = 3
+*      error_no_gui                = 4
+*      not_supported_by_gui        = 5
+*      OTHERS                      = 6.
+*  IF sy-subrc EQ 0.
+*
+*    LOOP AT it_files INTO wa_files.
+*      CLEAR lv_tipo.
+**      PERFORM f_obtiene_tipo USING wa_files CHANGING lv_tipo.
+*      IF lv_tipo IS NOT INITIAL.
+*        PERFORM f_obtener_fichero_local USING wa_files
+*                                              lv_tipo.
+*      ENDIF.
+*    ENDLOOP.
+*
+*  ENDIF.
+ENDFORM.
+
+*&---------------------------------------------------------------------*
+*& Form F_OBTENER_FICHERO_SERVIDOR
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_obtener_fichero_servidor USING p_ruta_servidor.
+
+  OPEN DATASET p_ruta_servidor FOR INPUT IN TEXT MODE ENCODING NON-UNICODE.
+  IF sy-subrc NE 0.
+    MESSAGE s000(zmxx) WITH TEXT-007 DISPLAY LIKE 'E'.
+    EXIT.
+  ENDIF.
+  DO.
+
+    CLEAR wa_datos_fich-line.
+    READ DATASET p_ruta_servidor INTO wa_datos_fich-line.
+    IF sy-subrc NE 0.
+      EXIT.
+    ENDIF.
+
+    APPEND wa_datos_fich TO it_datos_fich.
+  ENDDO.
+  IF sy-subrc EQ 8.
+    sy-subrc = 3.
+    EXIT.
+  ENDIF.
+  CLOSE DATASET p_ruta_servidor.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_SEPARA_CAMPOS
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_separa_campos USING p_filename.
+  LOOP AT it_datos_fich INTO wa_datos_fich.
+    IF rb_ftp EQ abap_true.
+**    Quitar el simbolo #
+      DATA(v_length) = strlen( wa_datos_fich-line ).
+      v_length = v_length - 1.
+      IF v_length GT 1.
+        wa_datos_fich-line+v_length(1) = ''.
+      ENDIF.
+    ENDIF.
+
+    CASE wa_datos_fich-line(2).
+      WHEN c_11.
+        PERFORM f_separa_cabecera USING wa_datos_fich-line p_filename.
+      WHEN c_22.
+        PERFORM f_separa_item USING wa_datos_fich-line.
+      WHEN c_33.
+        PERFORM f_separa_pie USING wa_datos_fich-line.
+        wa_master-ctrl_regis = wa_ctrl_regis.
+        wa_master-header[] = it_header[].
+        wa_master-items[] = it_items[].
+        wa_master-foot[] = it_foot[].
+        wa_master-accounts = it_accountgl[].
+        wa_master-xnegp = lv_xnegp.
+
+        APPEND wa_master TO it_master.
+        REFRESH: it_header, it_items, it_foot, it_accountgl.
+        CLEAR: wa_ctrl_regis, lv_xnegp.
+    ENDCASE.
+  ENDLOOP.
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_SEPARA_CABECERA
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*&      --> WA_DATOS_FICH_LINE
+*&---------------------------------------------------------------------*
+FORM f_separa_cabecera  USING  p_fich_line p_filename.
+  CLEAR wa_header.
+  SPLIT p_fich_line AT c_sep INTO
+    wa_header-rectyp" Tipo de Registro
+    wa_header-rbukrs" Código de la Sociedad Financiera
+    wa_header-infnum" Número de Interface
+    wa_header-sernum" Número de serie
+    wa_header-offcod"
+    wa_header-posdat" Fecha de contabilización
+    wa_header-curr" Moneda del saldo cuenta de mayor
+    wa_header-intcod" Clase de documento del asiento de migración
+    wa_header-docdate" Fecha de documento
+    wa_header-gruled." Ledger
+  APPEND wa_header TO it_header.
+
+  MOVE: wa_header-rbukrs TO wa_ctrl_regis-bukrs,
+        wa_header-posdat+4(2) TO  wa_ctrl_regis-monat,
+        wa_header-posdat(4) TO  wa_ctrl_regis-gjahr,
+        wa_header-infnum TO  wa_ctrl_regis-znumasi,
+        wa_header-sernum TO  wa_ctrl_regis-znumser,
+        wa_header-offcod TO  wa_ctrl_regis-zofcont,
+        wa_header-intcod TO  wa_ctrl_regis-blart,
+        sy-datum         TO  wa_ctrl_regis-zcpudt,
+        sy-uzeit         TO  wa_ctrl_regis-cputm,
+*        DOCNUM
+*        sy-uzeit         TO  wa_ctrl_regis-zstatus_dc,
+*ZSTATUS_TX
+        p_filename      TO  wa_ctrl_regis-zfiletxt,
+*ZFILEXML
+*ZPARTIDO
+        sy-uname        TO wa_ctrl_regis-uname.
+*ZNAMEGROUP
+*PROCESO_MANUAL
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_SEPARA_ITEM
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*&      --> WA_DATOS_FICH_LINE
+*&---------------------------------------------------------------------*
+FORM f_separa_item USING p_fich_line.
+
+  CLEAR wa_items.
+  SPLIT p_fich_line AT c_sep INTO
+    wa_items-rectyp " Tipo de Registro
+    wa_items-rbukrs " Código de la Sociedad Financiera
+    wa_items-intnum " Número de Interface
+    wa_items-senum " Número de serie
+    wa_items-offcod "
+    wa_items-posdat " Fecha de contabilización
+    wa_items-curr " Moneda del saldo cuenta de mayor
+    wa_items-racct " Cuenta de Mayor GL
+    wa_items-rzzc08 " Origen grupo 6
+    wa_items-thirp "
+    wa_items-valdate " Fecha Valor
+    wa_items-zzc09 " Código Concepto
+    wa_items-vbund " Sociedad GL
+    wa_items-trant " Tipo de Transacción
+    wa_items-rbusa " División
+    wa_items-rcntr " Centro de Coste
+    wa_items-rzzc07 " Clave Productor
+    wa_items-rzzc01 " Línea de Negocio
+    wa_items-rzzc02 " Línea de Negocio
+    wa_items-rzzc03 " Nueva Producción Cartera
+    wa_items-anln1 " Activo Fijo
+    wa_items-othea " Otras asignaciones
+    wa_items-rzzc13 " Código de Empleado
+    wa_items-rzzc06 " Código de Servicio
+    wa_items-zzc04 " Cartera de Inversión
+    wa_items-assia " Asignación
+    wa_items-negap " Contabilización negativa
+    wa_items-debitcr " Indicador Debe / Haber
+    wa_items-hslxx " Importe en moneda documento
+    wa_items-hslxx2 " Importe en moneda local
+    wa_items-concc " Texto posición de documento
+    wa_items-rzzc11 " Canal
+    wa_items-taxc " Código Impuesto
+    wa_items-expi " Cargos por tipo de cambio
+    wa_items-issu " Cargos por tipo de cambio de la fecha de emisión
+    wa_items-prev " Número de registro maestro previo
+    wa_items-partner " Tipo de Banco Interlocutor
+    wa_items-custo " Pedido de Compra
+    wa_items-asset " Fecha valor Activo Fijo
+    wa_items-paymm " Método de Pago
+    wa_items-housb " Banco Propio
+    wa_items-anln2 " Subnúmero de activo fijo
+    wa_items-swenr " Unidad Económica
+    wa_items-clave " Clave de Gastos
+    wa_items-sempsl " Unidad Liquidadora
+    wa_items-fecliq " Fecha referencia Liquidación
+    wa_items-recnnr " Número de Contrato
+    wa_items-paymb " Bloqueo de Pago
+    wa_items-taxt " Tipo de Impuesto
+    wa_items-brokb " Broker
+    wa_items-reasr " Reasegurador
+    wa_items-segms " Segmento
+    wa_items-nro12 " Contrato de Reaseguro
+    wa_items-paisp " País
+    wa_items-zz0010 " Tabla de reparto
+    wa_items-zz0008 " Destino
+    wa_items-zz0001 " Linea de negocio
+    wa_items-imkey  " Clave objeto inmueble
+    wa_items-dabrz.  " fecha ref liquidación.
+
+*>TINGUAR 16/09/2021 No cargar campo división
+  IF cb_divi IS NOT INITIAL.
+    CLEAR wa_items-rbusa.
+  ENDIF.
+*<TINGUAR 16/09/2021 No cargar campo división
+*>TINGUAR 23/09/2021 Código concepto en tabla ZMFIT_MAP_CO_CON
+  IF wa_items-zzc09 IS INITIAL.
+    DATA(lv_shkzg) = wa_items-debitcr.
+    IF lv_shkzg = c_d.
+      lv_shkzg = c_s.
+    ENDIF.
+    LOOP AT t_map_co_con ASSIGNING FIELD-SYMBOL(<fs_map>) WHERE bukrs = wa_items-rbukrs AND
+                                                              ( shkzg = lv_shkzg OR shkzg = space ) AND
+                                                              ( hkont_from <= wa_items-racct AND hkont_to >= wa_items-racct ).
+      wa_items-zzc09 = <fs_map>-zz0012.
+    ENDLOOP.
+  ENDIF.
+*<TINGUAR 23/09/2021 Código concepto en tabla ZMFIT_MAP_CO_CON
+
+  APPEND wa_items TO it_items.
+
+  CALL FUNCTION 'CONVERSION_EXIT_ALPHA_INPUT'
+    EXPORTING
+      input  = wa_items-racct
+    IMPORTING
+      output = it_accountgl-gl_account.
+
+  COLLECT it_accountgl.
+  IF wa_items-negap IS NOT INITIAL.
+    MOVE: wa_items-negap TO lv_xnegp.
+  ENDIF.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_SEPARA_PIE
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*&      --> WA_DATOS_FICH_LINE
+*&---------------------------------------------------------------------*
+FORM f_separa_pie  USING    p_fich_line.
+  CLEAR wa_foot.
+  SPLIT p_fich_line AT c_sep INTO
+         wa_foot-rectyp " Tipo de Registro
+         wa_foot-rbukrs " Código de la Sociedad Financiera
+         wa_foot-infnum " Número de Interface
+         wa_foot-sernum " Número de serie
+         wa_foot-ofcc "
+         wa_foot-postd " Fecha de contabilización
+         wa_foot-curr " Moneda del saldo cuenta de mayor
+         wa_foot-totald " Importe Total Documento: DEBE
+         wa_foot-totalcr. " Importe Total Documento: HABER
+  APPEND wa_foot TO it_foot.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_GENERA_DOC
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_genera_doc .
+**********************************************************************
+*                             ESTRUCTURAS                            *
+**********************************************************************
+
+  DATA: w_zfi73        TYPE zfi73,
+        w_sodocchgi1   TYPE sodocchgi1,
+        lv_flag_cur_10,
+        lv_len_error.
+
+  DATA: lv_shkzg   TYPE shkzg,
+        lv_imp_lcl TYPE bapidoccur,
+        lv_imp_doc TYPE bapidoccur.
+  DATA: lv_shkzg_lcl TYPE shkzg,
+        lv_cero      TYPE                   bapidoccur,
+        lv_cero_lcl  TYPE                   bapidoccur_31.
+
+  FIELD-SYMBOLS: <fs_structura>  TYPE any,
+                 <fs_e1bpache09> TYPE e1bpache09,
+                 <wa_bapi_post>  TYPE ty_bapi_post,
+                 <wa_accountgl>  LIKE it_accountgl.
+
+  CLEAR: lv_obj_type, lv_obj_key, lv_obj_sys, st_documentheader, st_customercpd, st_contractheader, lv_itemno_acc, lv_bukrs, lv_flag_error,
+         lv_tabix,
+         lt_accountgl, lt_accountreceivable, lt_accountpayable, lt_accounttax, lt_currencyamount, it_criteria, it_valuefield, lt_extension1, it_return,
+         it_paymentcard, it_contractitem, it_extension2, it_realestate, it_accountwt, lv_posicion, lv_num_doc, lv_imp_cero, lv_imp_pos, lv_imp_neg,
+         lv_imp_lcl_cero, lv_imp_lcl_p, lv_imp_lcl_n, lv_imp_cero_aux , lv_imp_lcl_cero , lv_total_reg,
+         lv_num_doc.
+  CLEAR: lt_accountgl[], lt_accountpayable[], lt_accountreceivable[], lt_realestate[],
+         lt_currencyamount[], lt_extension1[], lv_imp_cero, lv_imp_lcl_cero,
+         lv_imp_pos, lv_imp_neg, lv_imp_lcl_p, lv_imp_lcl_n, lt_accounttax[], lt_currencyamount_10[], lv_flag_cur_10.
+
+  REFRESH: it_accountgl, it_accountreceivable, it_accountpayable, it_accounttax, it_currencyamount, it_criteria,
+           it_valuefield, it_extension1, it_return, it_paymentcard, it_contractitem, it_extension2, it_realestate,
+           it_accountwt, it_stat_campo, it_return, lt_return, it_skb1, it_bapi_post.
+  READ TABLE <wa_master>-header INTO wa_header INDEX 1.
+
+  READ TABLE <wa_master>-foot INTO wa_foot INDEX 1.
+  lv_bukrs = wa_header-rbukrs.
+  lv_blart = wa_header-intcod.
+  lv_budat = wa_header-docdate.
+
+  PERFORM f_fill_header USING wa_header CHANGING st_documentheader.
+  " Extrae los campos analíticos para la sociedad
+  PERFORM f_read_co.
+
+  " Se selecciona las cuentas puentes
+  "Code Inspector - Se realizó análisis, pero se considera riesgoso realizar cambios
+  SELECT SINGLE mandt, ktopl, hkont_interfase, hkont_saldo_inic,
+                hkont_puente_sl, hkont_tra_saldo
+    FROM zfi73
+    INTO @w_zfi73
+   WHERE ktopl EQ @lw_t001-ktopl.                    "#EC CI_SEL_NESTED
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+  SELECT currkey
+         currdec
+    INTO TABLE it_tcurx
+    FROM tcurx.
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+  CALL FUNCTION 'ZMFIMF_FILL_STATUS_FIELD'
+    EXPORTING
+      i_bukrs      = lv_bukrs
+      i_ktopl      = lw_t001-ktopl
+      i_fstva      = lw_t001-fstva
+    TABLES
+      t_bapiacgl09 = <wa_master>-accounts
+      t_stat_campo = it_stat_campo.
+
+  SORT it_stat_campo BY bukrs saknr.
+
+
+  LOOP AT <wa_master>-items INTO wa_items.
+    ADD 1 TO lv_itemno_acc.
+    PERFORM f_fill_item.
+  ENDLOOP.
+
+  IF it_accountgl[] IS NOT INITIAL.
+
+    CALL FUNCTION 'ZMFIMF_BAPIACGL09'
+      EXPORTING
+        i_bukrs      = lv_bukrs
+        i_blart      = lv_blart
+        i_budat      = lv_budat
+      TABLES
+        t_bapiacgl09 = it_accountgl
+        t_return     = lt_return.
+    IF lt_return[] IS NOT INITIAL.
+      " Se guardan los datos en la tabla de salida
+*      APPEND LINES OF lt_return[] TO lt_error[].
+*      CLEAR lt_return[].
+*      lv_flag_error = abap_true.
+    ENDIF.
+
+  ENDIF.
+  IF it_currencyamount[] IS NOT INITIAL.
+
+*ini RDJOSE2 29/12/2024 Si esta marcado no modificar it_accountgl par pasan todas las cuentas por la sustitución y salen errores normales
+    IF cb_simp IS INITIAL.
+      CALL FUNCTION 'ZMFIMF_BAPIACCR09'
+        EXPORTING
+          i_bukrs      = lv_bukrs
+          i_blart      = lv_blart
+          i_flag_mon   = abap_true
+        TABLES
+          t_bapiaccr09 = it_currencyamount
+          t_return     = lt_return
+          t_bapiacgl09 = it_accountgl
+          t_e1bpactx09 = it_accounttax.
+      IF lt_return[] IS NOT INITIAL.
+*      APPEND LINES OF lt_return[] TO lt_error[].
+*      CLEAR lt_return[].
+*      lv_flag_error = abap_true.
+      ENDIF.
+
+    ELSE.
+      REFRESH it_accountgl_aux.
+      it_accountgl_aux[] = it_accountgl[].
+      CALL FUNCTION 'ZMFIMF_BAPIACCR09'
+        EXPORTING
+          i_bukrs      = lv_bukrs
+          i_blart      = lv_blart
+          i_flag_mon   = abap_true
+        TABLES
+          t_bapiaccr09 = it_currencyamount
+          t_return     = lt_return
+          t_bapiacgl09 = it_accountgl_aux
+          t_e1bpactx09 = it_accounttax.
+*fini RDJOSE2 29/12/2024 Si esta marcado no modificar it_accountgl par pasan todas las cuentas por la sustitución y salen errores normales
+      IF lt_return[] IS NOT INITIAL.
+*      APPEND LINES OF lt_return[] TO lt_error[].
+*      CLEAR lt_return[].
+*      lv_flag_error = abap_true.
+      ENDIF.
+      REFRESH: it_accountgl_aux, it_accounttax.
+    ENDIF.
+  ENDIF.
+** CRG INI 29102025 Si la moneda no tiene decimales se multiplica por 100
+  LOOP AT it_currencyamount ASSIGNING FIELD-SYMBOL(<ls_currencyamount>).
+    READ TABLE it_tcurx INTO wa_tcurx WITH KEY currkey = <ls_currencyamount>-currency
+                                               currdec = 0.
+    IF sy-subrc = 0.
+      <ls_currencyamount>-amt_doccur      = <ls_currencyamount>-amt_doccur * 100.
+      <ls_currencyamount>-amt_doccur_long = <ls_currencyamount>-amt_doccur_long * 100.
+    ENDIF.
+  ENDLOOP.
+** CRG FIN 29102025
+  IF it_accountreceivable[] IS NOT INITIAL.
+    CALL FUNCTION 'ZMFIMF_E1BPACAR09'
+      EXPORTING
+        i_bukrs      = lv_bukrs
+      TABLES
+        t_bapiacar09 = it_accountreceivable
+        t_return     = lt_return.
+    IF lt_return[] IS NOT INITIAL.
+*      APPEND LINES OF lt_return[] TO lt_error[].
+*      CLEAR lt_return[].
+*      lv_flag_error = abap_true.
+    ENDIF.
+  ENDIF.
+
+  IF it_accountpayable[] IS NOT INITIAL.
+    CALL FUNCTION 'ZMFIMF_E1BPACAP09'
+      EXPORTING
+        i_bukrs      = lv_bukrs
+        i_blart      = lv_blart
+      TABLES
+        t_bapiacap09 = it_accountpayable
+        t_return     = lt_return.
+    IF lt_return[] IS NOT INITIAL.
+*      APPEND LINES OF lt_return[] TO lt_error[].
+*      CLEAR lt_return[].
+*      lv_flag_error = abap_true.
+    ENDIF.
+  ENDIF.
+
+  LOOP AT it_accountgl ASSIGNING <wa_accountgl> WHERE tax_code IS NOT INITIAL.
+    CLEAR <wa_accountgl>-tax_code.
+  ENDLOOP.
+
+  DELETE ADJACENT DUPLICATES FROM lt_return COMPARING ALL FIELDS.
+  lt_error[] = lt_return[].
+
+  " Se contabiliza si no hay errores
+  IF lv_flag_error IS INITIAL.
+
+    " Se comprueba las posiciones del doc
+    DESCRIBE TABLE it_accountgl[]         LINES DATA(lv_lines_gl).
+    DESCRIBE TABLE it_accountreceivable[] LINES DATA(lv_lines_ar).
+    DESCRIBE TABLE it_accountpayable[]    LINES DATA(lv_lines_ap).
+    DESCRIBE TABLE it_accounttax[]        LINES DATA(lv_lines_tax).
+
+    " Se suman los registros
+    lv_total_reg = lv_lines_gl + lv_lines_ar + lv_lines_ap + lv_lines_tax.
+
+    " Se comprueba si es mayor o igual que el nº máximo de posiciones permitidos
+    " para que no nos de una excepción, también comprobamos que sea mayor que 0
+    IF lv_total_reg GE p_part AND p_part GT 0.
+
+      " Se divide para saber cuantas pos de puente se necesitan para los doc
+      " y cuantos doc se van a crear
+      lv_num_doc = ceil( lv_total_reg / p_part ).
+
+    ELSE.
+      lv_num_doc = 1.
+    ENDIF.
+    CLEAR lv_flag_error.
+    WHILE lv_num_doc NE 0.
+      CLEAR: lt_accountgl[], lt_accountpayable[], lt_accountreceivable[],
+             lt_currencyamount[], lt_extension1[],lt_currencyamount_10[],
+             lw_currencyamount_copia, lw_accountgl_copia.
+*ini RDJOSE2 20/01/2024 error en la suma importe de la cta puente para USD
+      CLEAR: lv_imp_lcl, lv_imp_pos, lv_imp_neg, lv_imp_lcl_p, lv_imp_lcl_n.
+*Fini RDJOSE2 20/01/2024 error en la suma importe de la cta puente para USD
+
+      " Se crea un registro nuevo con la cuenta pte, si lo necesita
+      DATA(lv_reg_max) = 0.
+
+      WHILE ( lv_total_reg NE 0 ) AND ( lv_reg_max LT p_part ).
+
+        ADD 1 TO lv_tabix.
+        ADD 1 TO lv_reg_max.
+
+        " Se borra 1 al total de registros para saber cuantos me quedan del total
+        lv_total_reg = lv_total_reg - 1.
+
+        READ TABLE it_accountgl INTO DATA(lw_accountgl) WITH KEY itemno_acc = lv_tabix.
+        IF sy-subrc EQ 0.
+          APPEND lw_accountgl TO lt_accountgl.
+
+          " Se realiza una copia para tratar luego la cuenta puente
+          IF lw_accountgl_copia IS INITIAL.
+            lw_accountgl_copia = lw_accountgl.
+          ENDIF.
+        ENDIF.
+
+        READ TABLE it_accountreceivable INTO DATA(lw_accountreceivable) WITH KEY itemno_acc = lv_tabix.
+        IF sy-subrc EQ 0.
+          APPEND lw_accountreceivable TO lt_accountreceivable.
+        ENDIF.
+
+        READ TABLE it_accountpayable INTO DATA(lw_accountpayable) WITH KEY itemno_acc = lv_tabix.
+        IF sy-subrc EQ 0.
+          APPEND lw_accountpayable TO lt_accountpayable.
+        ENDIF.
+
+        READ TABLE it_accounttax INTO DATA(lw_accounttax) WITH KEY itemno_acc = lv_tabix.
+        IF sy-subrc EQ 0.
+          APPEND lw_accounttax TO lt_accounttax.
+        ENDIF.
+
+        READ TABLE it_realestate INTO DATA(lw_realestate) WITH KEY itemno_acc = lv_tabix.
+        IF sy-subrc EQ 0.
+          APPEND lw_realestate TO lt_realestate.
+        ENDIF.
+
+        " Se contralan los campos analíticos
+
+        " Se usa una variable para hacer la comparación con el campo field1
+        lv_extension1 =  lv_tabix.
+        CALL FUNCTION 'CONVERSION_EXIT_ALPHA_INPUT'
+          EXPORTING
+            input  = lv_extension1
+          IMPORTING
+            output = lv_extension1.
+        IF sy-subrc EQ 0.
+
+          " Se recorre la tabla solamente una vez, ya que puede venir mas de un registro
+          LOOP AT it_extension1 INTO DATA(lw_extension1) WHERE field1 EQ lv_extension1.
+            APPEND lw_extension1 TO lt_extension1.
+          ENDLOOP.
+
+        ENDIF.
+
+        " Se comprueba que si es factura mecanizada
+*          IF lv_blart EQ c_xn OR lv_blart EQ c_yn.
+
+*            LOOP AT it_currencyamount INTO DATA(lw_currencyamount).
+*
+*              APPEND lw_currencyamount TO lt_currencyamount.
+*
+*              IF lw_currencyamount-amt_doccur GT 0.
+*                lv_imp_pos = lv_imp_pos + lw_currencyamount-amt_doccur.
+*              ELSEIF lw_currencyamount-amt_doccur LT 0.
+*                lv_imp_neg = lv_imp_neg + lw_currencyamount-amt_doccur.
+*              ENDIF.
+*
+*            ENDLOOP.
+
+*          ELSE.
+
+        LOOP AT it_currencyamount INTO DATA(lw_currencyamount) WHERE  itemno_acc = lv_tabix.
+
+          APPEND lw_currencyamount TO lt_currencyamount.
+
+          IF lw_currencyamount-curr_type EQ 10 .
+            DATA(lw_currencyamount_lcl) = lw_currencyamount.
+            lv_imp_lcl = lv_imp_lcl + lw_currencyamount-amt_doccur. " ALF
+            CONTINUE.
+          ENDIF.
+          " Se realiza una copia para tratar luego la cuenta puente
+          IF lw_currencyamount_copia IS INITIAL.
+            lw_currencyamount_copia = lw_currencyamount.
+          ENDIF.
+
+          IF lw_currencyamount-amt_doccur GT 0.
+            lv_imp_pos = lv_imp_pos + lw_currencyamount-amt_doccur.
+          ELSEIF lw_currencyamount-amt_doccur LT 0.
+            lv_imp_neg = lv_imp_neg + lw_currencyamount-amt_doccur.
+          ENDIF.
+
+          IF lw_currencyamount-amt_doccur_long GT 0.
+            lv_imp_lcl_p = lv_imp_lcl_p + lw_currencyamount-amt_doccur_long.
+          ELSEIF lw_currencyamount-amt_doccur_long LT 0.
+            lv_imp_lcl_n = lv_imp_lcl_n + lw_currencyamount-amt_doccur_long.
+          ENDIF.
+
+        ENDLOOP.
+*          ENDIF.
+
+
+      ENDWHILE.
+*ini RDJOSE2 20/01/2024 error en la suma importe de la cta puente para USD
+      CLEAR: lv_imp_cero, lv_imp_lcl_cero, lv_imp_cero_aux, lv_imp_doc.
+*Fin RDJOSE2 20/01/2024 error en la suma importe de la cta puente para USD
+      " Se comprueba que los importes cuadren a 0
+      lv_imp_cero     = lv_imp_pos   + lv_imp_neg.
+      lv_imp_lcl_cero = lv_imp_lcl_p + lv_imp_lcl_n.
+*      lv_imp_cero_aux = lv_imp_lcl_cero. "ALF
+      lv_imp_cero_aux = lv_imp_lcl. "lv_imp_lcl_cero. "ALF
+      lv_imp_doc = lv_imp_cero. "ALF
+      " Se crea la pos con la cuenta puente
+      IF lv_imp_cero NE 0 OR lv_imp_cero_aux NE 0.
+
+* ini ALF 22.10.2024 Error importe de moneda  + / -
+        IF lv_imp_cero IS NOT INITIAL AND lv_imp_lcl IS NOT INITIAL.
+          IF lv_imp_cero LT 0.
+            lv_shkzg = 'H'.
+          ELSE.
+            lv_shkzg = 'S'.
+          ENDIF.
+
+
+          IF lv_imp_lcl LT 0.
+            lv_shkzg_lcl = 'H'.
+          ELSE.
+            lv_shkzg_lcl = 'S'.
+          ENDIF.
+        ENDIF.
+        CLEAR lv_imp_lcl.
+* fin ALF 22.10.2024 Error importe de moneda  + / -
+
+        lv_posicion = lv_tabix + 1. " Se le añade uno a la pos
+
+        lv_imp_cero     = lv_imp_cero * ( -1 )." Se le añade el signo al importe
+        lv_imp_lcl_cero = lv_imp_lcl_cero * ( -1 )." Se le añade el signo al importe
+
+        DATA(lv_times) = CONV i( '1' ).
+        DATA(lv_posicion_aux) = lv_posicion.
+
+        CLEAR lv_len_error.
+        PERFORM f_check_len USING lv_imp_cero CHANGING lv_len_error.
+
+        IF lv_len_error = abap_true.
+          DATA(lv_imp_aux) = lv_imp_cero.
+          DATA(lv_imp_lcl_aux) = lv_imp_lcl_cero.
+          DO 2 TIMES.
+            lv_times = lv_times * 10.
+* CRG INI 04112025 se tratan los centimos para monedas que no los tienen
+            READ TABLE it_tcurx INTO wa_tcurx WITH KEY currkey = lw_currencyamount-currency
+                                                       currdec = 0.
+            IF sy-subrc EQ 0.
+              DATA(lv_imp_cero_div) = CONV maxbt( ceil( lv_imp_cero / lv_times ) ).
+              DATA(lv_imp_lcl_cero_div) =  CONV maxbt( ceil( lv_imp_lcl_cero / lv_times ) ).
+
+            ELSE.
+              lv_imp_cero_div = CONV maxbt( lv_imp_cero / lv_times ).
+              lv_imp_lcl_cero_div =  CONV maxbt( lv_imp_lcl_cero / lv_times ).
+            ENDIF.
+* CRG FIN 04112025
+            PERFORM f_check_len USING lv_imp_cero_div CHANGING lv_len_error.
+            IF lv_len_error = abap_false.
+              EXIT.
+            ENDIF.
+          ENDDO.
+        ENDIF.
+        DO lv_times TIMES.
+          DATA(lv_index) = sy-index.
+          IF lv_times <> 1.
+            lv_imp_aux = lv_imp_aux - lv_imp_cero_div.
+            lv_imp_lcl_aux = lv_imp_lcl_aux - lv_imp_lcl_cero_div.
+            IF lv_index = lv_times.
+              lv_imp_cero_div = lv_imp_cero_div + lv_imp_aux.
+              lv_imp_lcl_cero_div = lv_imp_lcl_cero_div + lv_imp_lcl_aux.
+            ENDIF.
+            lv_imp_cero = lv_imp_cero_div.
+            lv_imp_lcl_cero = lv_imp_lcl_cero_div.
+          ENDIF.
+          PERFORM f_create_pos_puente USING lv_bukrs lv_imp_cero lv_imp_lcl_cero lv_posicion_aux
+                                            w_zfi73 lw_accountgl_copia  lw_currencyamount_copia
+                                            lv_blart
+                                   CHANGING lw_accountgl lw_currencyamount.
+
+          " Se controlan que las estructuras no están vacías
+          IF lw_accountgl IS NOT INITIAL AND lw_currencyamount IS NOT INITIAL.
+
+            APPEND lw_accountgl      TO lt_accountgl[].
+            APPEND lw_currencyamount TO lt_currencyamount[].
+
+          ENDIF.
+
+* ini ALF 22.10.2024 Error importe de moneda  + / -
+          IF lv_shkzg_lcl NE lv_shkzg.
+            PERFORM f_create_pos_puente USING lv_bukrs lv_cero  lv_cero_lcl  lv_posicion_aux
+                                                       w_zfi73 lw_accountgl_copia  lw_currencyamount_lcl
+                                                       lv_blart
+                                              CHANGING lw_accountgl lw_currencyamount.
+
+            " Se controlan que las estructuras no están vacías
+            IF lw_accountgl IS NOT INITIAL AND lw_currencyamount IS NOT INITIAL.
+
+*            APPEND lw_accountgl      TO lt_accountgl[].
+              APPEND lw_currencyamount TO lt_currencyamount[].
+
+            ENDIF.
+          ENDIF.
+* fin ALF 22.10.2024 Error importe de moneda  + / -
+
+          lv_posicion_aux = lv_posicion_aux + 1.
+        ENDDO.
+      ENDIF.
+      DATA(lw_currencyamount_ant) = lw_currencyamount_copia.
+      CLEAR: lv_imp_cero, lv_imp_pos, lv_imp_neg, lv_imp_lcl_cero, lv_imp_cero_aux, lv_imp_lcl_cero,lw_currencyamount_copia,
+             lv_imp_lcl_n, lv_imp_lcl_p.
+      CLEAR: lv_flag_cur_10.
+*** CRG 06112025 Modif cuenta puente para el tipo de moneda 10.
+      DATA(lv_times_lcl) = CONV i( '1' ).
+      lv_posicion_aux = lv_posicion.
+** CRG FIN 06112025 Modif
+*      LOOP AT it_currencyamount INTO lw_currencyamount WHERE curr_type = 10. "Modificación LUISHIN 21/12/2021
+      LOOP AT lt_currencyamount INTO lw_currencyamount WHERE curr_type = 10. "Modificación LUISHIN 21/12/2021
+
+        " Se realiza una copia para tratar luego la cuenta puente
+        IF lw_currencyamount_copia IS INITIAL.
+          lw_currencyamount_copia = lw_currencyamount.
+        ENDIF.
+
+        IF lw_currencyamount-amt_doccur GT 0.
+          lv_imp_pos = lv_imp_pos + lw_currencyamount-amt_doccur.
+        ELSEIF lw_currencyamount-amt_doccur LT 0.
+          lv_imp_neg = lv_imp_neg + lw_currencyamount-amt_doccur.
+        ENDIF.
+
+        IF lw_currencyamount-amt_doccur_long GT 0.
+          lv_imp_lcl_p = lv_imp_lcl_p + lw_currencyamount-amt_doccur_long.
+        ELSEIF lw_currencyamount-amt_doccur_long LT 0.
+          lv_imp_lcl_n = lv_imp_lcl_n + lw_currencyamount-amt_doccur_long.
+        ENDIF.
+        lv_flag_cur_10 = abap_true.
+      ENDLOOP.
+      IF lv_flag_cur_10 = abap_true.
+        " Se comprueba que los importes cuadren a 0
+        lv_imp_cero     = lv_imp_pos   + lv_imp_neg.
+        lv_imp_lcl_cero = lv_imp_lcl_p + lv_imp_lcl_n.
+*        lv_imp_cero_aux = lv_imp_lcl_cero. " ALF
+        lv_imp_cero_aux = lv_imp_doc.
+
+
+        " Se crea la pos con la cuenta puente
+        IF lv_imp_cero NE 0 OR lv_imp_cero_aux NE 0.
+
+          lv_posicion = lv_tabix + 1. " Se le añade uno a la pos
+
+          lv_imp_cero     = lv_imp_cero * ( -1 )." Se le añade el signo al importe
+          lv_imp_lcl_cero = lv_imp_lcl_cero * ( -1 )." Se le añade el signo al importe
+
+          CLEAR lv_len_error.
+          PERFORM f_check_len USING lv_imp_cero CHANGING lv_len_error.
+
+          IF lv_len_error = abap_true.
+            lv_imp_aux = lv_imp_cero.
+            lv_imp_lcl_aux = lv_imp_lcl_cero.
+            DO 2 TIMES.
+              lv_times_lcl = lv_times_lcl * 10.    " CRG 06112025 Modif .
+* CRG INI 04112025 se tratan los centimos para monedas que no los tienen
+              READ TABLE it_tcurx INTO wa_tcurx WITH KEY currkey = lw_currencyamount-currency
+                                                         currdec = 0.
+              IF sy-subrc EQ 0.
+                lv_imp_cero_div = CONV maxbt( ceil( lv_imp_cero / lv_times_lcl ) ). " CRG 06112025 Modif .
+                lv_imp_lcl_cero_div =  CONV maxbt( ceil( lv_imp_lcl_cero / lv_times_lcl ) ). " CRG 06112025 Modif .
+              ELSE.
+                lv_imp_cero_div = CONV maxbt( lv_imp_cero / lv_times_lcl ). " CRG 06112025 Modif .
+                lv_imp_lcl_cero_div =  CONV maxbt( lv_imp_lcl_cero / lv_times_lcl )." CRG 06112025 Modif .
+              ENDIF.
+* CRG FIN 04112025
+              PERFORM f_check_len USING lv_imp_cero_div CHANGING lv_len_error.
+              IF lv_len_error = abap_false.
+                EXIT.
+              ENDIF.
+            ENDDO.
+          ENDIF.
+          DO lv_times_lcl TIMES. " CRG 06112025 Modif .
+            lv_index = sy-index.
+            IF lv_times_lcl <> 1. " CRG 06112025 Modif .
+              lv_imp_aux = lv_imp_aux - lv_imp_cero_div.
+              lv_imp_lcl_aux = lv_imp_lcl_aux - lv_imp_lcl_cero_div.
+              IF lv_index = lv_times_lcl. " CRG 06112025 Modif .
+                lv_imp_cero_div = lv_imp_cero_div + lv_imp_aux.
+                lv_imp_lcl_cero_div = lv_imp_lcl_cero_div + lv_imp_lcl_aux.
+              ENDIF.
+              lv_imp_cero = lv_imp_cero_div.
+              lv_imp_lcl_cero = lv_imp_lcl_cero_div.
+            ENDIF.
+
+* ini ALF 22.10.2024 Error importe de moneda  + / -
+            IF lv_shkzg_lcl NE lv_shkzg.
+              lv_posicion = lv_posicion + 1.
+              PERFORM f_create_pos_puente USING lv_bukrs lv_cero  lv_cero_lcl lv_posicion
+                                             w_zfi73 lw_accountgl_copia  lw_currencyamount_ant
+                                             lv_blart
+                                       CHANGING lw_accountgl lw_currencyamount.
+
+              " Se controlan que las estructuras no están vacías
+              IF lw_accountgl IS NOT INITIAL AND lw_currencyamount IS NOT INITIAL.
+
+                APPEND lw_accountgl      TO lt_accountgl[].
+                APPEND lw_currencyamount TO lt_currencyamount[].
+                lv_posicion_aux = lv_posicion. " CRG 06112025 Modif .
+              ENDIF.
+*** CRG 06112025 Modif cuenta puente para el tipo de moneda 10.
+            ELSEIF lv_times_lcl > lv_times.
+              IF lv_index > lv_times.
+                PERFORM f_create_pos_puente USING lv_bukrs lv_cero  lv_cero_lcl lv_posicion_aux
+                                            w_zfi73 lw_accountgl_copia  lw_currencyamount_ant
+                                            lv_blart
+                                      CHANGING lw_accountgl lw_currencyamount.
+
+                " Se controlan que las estructuras no están vacías
+                IF lw_accountgl IS NOT INITIAL.
+                  APPEND lw_accountgl      TO lt_accountgl[].
+                  APPEND lw_currencyamount TO lt_currencyamount[].
+                ENDIF.
+              ENDIF.
+            ENDIF.
+* fin ALF 22.10.2024 Error importe de moneda  + / -
+
+            PERFORM f_create_pos_puente USING lv_bukrs lv_imp_cero lv_imp_lcl_cero lv_posicion_aux "*** CRG 06112025 Modif cuenta puente para el tipo de moneda 10. lv_posicion
+                                              w_zfi73 lw_accountgl_copia  lw_currencyamount_copia
+                                              lv_blart
+                                        CHANGING lw_accountgl lw_currencyamount.
+
+            " Se controlan que las estructuras no están vacías
+            IF lw_accountgl IS NOT INITIAL AND lw_currencyamount IS NOT INITIAL.
+
+              APPEND lw_currencyamount TO lt_currencyamount[].
+
+            ENDIF.
+
+
+
+            lv_posicion_aux = lv_posicion_aux + 1.
+          ENDDO.
+        ENDIF.
+      ENDIF.
+
+      LOOP AT lt_accountgl INTO lw_accountgl WHERE gl_account = '0000999996'.
+        IF wa_cte_co-zz0002 IS NOT INITIAL.
+          CLEAR it_extension1.
+          it_extension1-field1 = lw_accountgl-itemno_acc.
+          it_extension1-field2 = 'ZZ0002'.
+          it_extension1-field3 = wa_cte_co-zz0002.
+          APPEND it_extension1 TO lt_extension1.
+        ENDIF.
+      ENDLOOP.
+
+      " Se validan los campos de cola de impuesto
+      lv_num_doc = lv_num_doc - 1.
+
+      " Se comprueba que se va a contabilizar el doc
+      CALL FUNCTION 'BAPI_ACC_DOCUMENT_CHECK'
+        EXPORTING
+          documentheader    = st_documentheader
+          customercpd       = st_customercpd
+          contractheader    = st_contractheader
+        TABLES
+          accountgl         = lt_accountgl
+          accountreceivable = lt_accountreceivable
+          accountpayable    = lt_accountpayable
+          accounttax        = lt_accounttax
+          currencyamount    = lt_currencyamount
+          criteria          = it_criteria
+          valuefield        = it_valuefield
+          extension1        = lt_extension1
+          return            = it_return
+          paymentcard       = it_paymentcard
+          contractitem      = it_contractitem
+          extension2        = it_extension2
+          realestate        = lt_realestate
+          accountwt         = it_accountwt.
+      LOOP AT it_return WHERE type = 'A' OR type = 'E'.
+        sy-subrc = 0.
+        EXIT.
+      ENDLOOP.
+      IF sy-subrc NE 0.
+
+        CLEAR wa_bapi_post.
+
+        ADD 1 TO wa_bapi_post-id.
+        wa_bapi_post-documentheader         = st_documentheader.
+        wa_bapi_post-customercpd            = st_customercpd.
+        wa_bapi_post-contractheader         = st_contractheader.
+        wa_bapi_post-lt_accountgl[]         = lt_accountgl[].
+        wa_bapi_post-lt_accountreceivable[] = lt_accountreceivable[].
+        wa_bapi_post-lt_accountpayable[]    = lt_accountpayable[].
+        wa_bapi_post-accounttax[]           = lt_accounttax[].
+        wa_bapi_post-lt_currencyamount[]    = lt_currencyamount[].
+        wa_bapi_post-criteria[]             = it_criteria[].
+        wa_bapi_post-valuefield[]           = it_valuefield[].
+        wa_bapi_post-lt_extension1[]        = lt_extension1[].
+        wa_bapi_post-paymentcard[]          = it_paymentcard[].
+        wa_bapi_post-contractitem[]         = it_contractitem[].
+        wa_bapi_post-extension2[]           = it_extension2[].
+        wa_bapi_post-realestate[]           = lt_realestate[].
+        wa_bapi_post-accountwt[]            = it_accountwt[].
+        APPEND wa_bapi_post TO it_bapi_post.
+
+        CLEAR: lt_accountgl[], lt_accountpayable[], lt_accountreceivable[],
+               lt_currencyamount[], lt_extension1[], lt_realestate[], lv_imp_cero, lv_imp_lcl_cero,
+               lv_imp_pos, lv_imp_neg, lv_imp_lcl_p, lv_imp_lcl_n, lt_accounttax[].
+        CLEAR: lv_imp_doc, lv_shkzg_lcl, lv_shkzg."ALF
+      ELSE.
+
+*ini rdjose2 no sacar errores repetidos.
+        SORT it_return BY type id number message_v1 message_v2 message_v3 message_v4.
+        DELETE ADJACENT DUPLICATES FROM it_return COMPARING type id number message_v1 message_v2 message_v3 message_v4.
+*fini rdjose2
+
+        " Si hay algún error, nos salimos
+        LOOP AT it_return WHERE type = 'A' OR type = 'E'.
+*ini rdjose2 no sacar errores repetidos.
+          IF  it_return-id = 'RW' AND it_return-number = '609'.
+            CONTINUE.
+          ENDIF.
+*fini rdjose2 no sacar errores repetidos.
+          CLEAR wa_error.
+          MOVE: it_return-id TO wa_error-arbgb,
+                it_return-number TO wa_error-msgnr,
+                it_return-message_v1 TO wa_error-msgv1,
+                it_return-message_v2 TO wa_error-msgv2,
+                it_return-message_v3 TO wa_error-msgv3,
+                it_return-message_v4 TO wa_error-msgv4.
+
+          PERFORM f_add_error USING wa_error.
+        ENDLOOP.
+
+        PERFORM f_set_status USING c_error.
+
+        lv_flag_error = abap_true.
+
+*ini rdjose2
+*****        EXIT.
+*fini rdjose2
+
+      ENDIF.
+
+    ENDWHILE.
+    IF lv_flag_error IS INITIAL.
+      LOOP AT it_bapi_post ASSIGNING <wa_bapi_post>.
+*   call BAPI-function in this system                                  *
+        CALL FUNCTION 'BAPI_ACC_DOCUMENT_POST'
+          EXPORTING
+            documentheader    = <wa_bapi_post>-documentheader
+            customercpd       = <wa_bapi_post>-customercpd
+            contractheader    = <wa_bapi_post>-contractheader
+          IMPORTING
+            obj_type          = <wa_bapi_post>-obj_type
+            obj_key           = <wa_bapi_post>-obj_key
+            obj_sys           = <wa_bapi_post>-obj_sys
+          TABLES
+            accountgl         = <wa_bapi_post>-lt_accountgl[]
+            accountreceivable = <wa_bapi_post>-lt_accountreceivable[]
+            accountpayable    = <wa_bapi_post>-lt_accountpayable[]
+            accounttax        = <wa_bapi_post>-accounttax[]
+            currencyamount    = <wa_bapi_post>-lt_currencyamount[]
+            criteria          = <wa_bapi_post>-criteria[]
+            valuefield        = <wa_bapi_post>-valuefield[]
+            extension1        = <wa_bapi_post>-lt_extension1[]
+            return            = <wa_bapi_post>-return[]
+            paymentcard       = <wa_bapi_post>-paymentcard[]
+            contractitem      = <wa_bapi_post>-contractitem[]
+            extension2        = <wa_bapi_post>-extension2[]
+            realestate        = <wa_bapi_post>-realestate[]
+            accountwt         = <wa_bapi_post>-accountwt[]
+          EXCEPTIONS
+            OTHERS            = 1.
+        IF sy-subrc NE 0.
+*ini rdjose2 no sacar errores repetidos.
+          SORT <wa_bapi_post>-return BY type id number message_v1 message_v2 message_v3 message_v4.
+          DELETE ADJACENT DUPLICATES FROM <wa_bapi_post>-return COMPARING type id number message_v1 message_v2 message_v3 message_v4.
+*fini rdjose2
+          LOOP AT <wa_bapi_post>-return INTO w_return WHERE type = 'A' OR type = 'E'.
+*ini rdjose2 no sacar errores repetidos.
+            IF  w_return-id = 'RW' AND w_return-number = '609'.
+              CONTINUE.
+            ENDIF.
+*fini rdjose2 no sacar errores repetidos.
+
+            MOVE: w_return-id TO wa_error-arbgb,
+                  w_return-number TO wa_error-msgnr,
+                  w_return-message_v1 TO wa_error-msgv1,
+                  w_return-message_v2 TO wa_error-msgv2,
+                  w_return-message_v3 TO wa_error-msgv3,
+                  w_return-message_v4 TO wa_error-msgv4.
+
+            PERFORM f_add_error USING wa_error.
+          ENDLOOP.
+          PERFORM f_set_status USING c_error.
+          EXIT.
+        ELSE.
+          LOOP AT <wa_bapi_post>-return INTO w_return WHERE type = 'A' OR type = 'E'.
+
+            MOVE: w_return-id TO wa_error-arbgb,
+                  w_return-number TO wa_error-msgnr,
+                  w_return-message_v1 TO wa_error-msgv1,
+                  w_return-message_v2 TO wa_error-msgv2,
+                  w_return-message_v3 TO wa_error-msgv3,
+                  w_return-message_v4 TO wa_error-msgv4.
+
+            PERFORM f_add_error USING wa_error.
+            sy-subrc = 0.
+          ENDLOOP.
+          IF sy-subrc EQ 0.
+            PERFORM f_set_status USING c_error.
+            EXIT.
+          ELSE.
+            CALL FUNCTION 'BAPI_TRANSACTION_COMMIT'
+              EXPORTING
+                wait = abap_true.
+*             IMPORTING
+*               RETURN        = .
+            IF <wa_bapi_post>-obj_key IS NOT INITIAL.
+
+              PERFORM f_add_belnr USING <wa_bapi_post>-obj_key.
+              PERFORM f_set_status USING c_ok.
+            ENDIF.
+          ENDIF.
+          IF lv_flag_error IS INITIAL.
+
+            " Se limpian las tablas auxiliares y variables.
+            CLEAR: lt_accountgl[], lt_accountpayable[], lt_accountreceivable[], lt_realestate[],
+                   lt_currencyamount[], lt_extension1[], lv_imp_cero, lv_imp_lcl_cero,
+                   lv_imp_pos, lv_imp_neg, lv_imp_lcl_p, lv_imp_lcl_n.
+          ELSE.
+            " Si hay algún error, nos salimos
+            EXIT.
+          ENDIF.
+
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+
+  ENDIF.
+  LOOP AT lt_error INTO wa_error.
+    PERFORM f_add_error USING wa_error.
+  ENDLOOP.
+*ini rdjose2 ordenamos el log.
+*  SORT it_ctrl_log_e BY type id number message_v1 message_v2 message_v3 message_v4.
+*fini rdjose2 ordenamos el log.
+
+  <wa_master>-ctrl_log_e[] = it_ctrl_log_e[].
+  <wa_master>-ctrl_relac[] = it_ctrl_relac[].
+
+  PERFORM f_save_error.
+
+  PERFORM f_save_belnr.
+
+  IF <wa_master>-ctrl_log_e[] IS INITIAL AND <wa_master>-ctrl_relac[] IS NOT INITIAL.
+    <wa_master>-status = c_s.
+  ELSEIF <wa_master>-ctrl_relac[] IS INITIAL AND <wa_master>-ctrl_log_e[] IS NOT INITIAL.
+    <wa_master>-status = c_e.
+  ENDIF.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_FILL_HEADER
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*&      --> WA_HEADER
+*&      <-- ST_DOCUMENTHEADER
+*&---------------------------------------------------------------------*
+FORM f_fill_header  USING    p_header TYPE ty_header
+                    CHANGING p_documentheader TYPE bapiache09.
+  MOVE: 'BKPFF' TO p_documentheader-obj_type,
+        '$'     TO p_documentheader-obj_key,
+        'RFBU'  TO p_documentheader-bus_act,
+        sy-uname TO p_documentheader-username,
+        p_header-rbukrs TO p_documentheader-comp_code,
+        p_header-docdate TO p_documentheader-doc_date,
+        p_header-posdat TO p_documentheader-pstng_date,
+        p_header-docdate(4) TO p_documentheader-fisc_year,
+        p_header-docdate+4(2) TO p_documentheader-fis_period,
+        p_header-intcod TO p_documentheader-doc_type,
+        <wa_master>-xnegp TO p_documentheader-neg_postng,
+        p_header-gruled TO p_documentheader-ledger_group.
+
+  CONCATENATE p_header-infnum p_header-sernum p_header-offcod INTO p_documentheader-ref_doc_no SEPARATED BY '.'.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_FILL_ITEM
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_fill_item .
+
+** MVSALV2 - 2022.11.28 - Procesar cantidades grandes - Inicio
+  CONSTANTS lc_max_amount(18) TYPE c VALUE '000009999999999999'.
+  DATA: lv_seguir     TYPE abap_bool VALUE abap_true,
+        lv_hslxx(18)  TYPE n,
+        lv_hslxx2(18) TYPE n,
+        lv_sumar      TYPE n.
+** MVSLAV2 - 2022.11.28 - Fin
+
+  DATA: lv_amt_doccur TYPE c LENGTH 16,
+        lv_saknr      TYPE saknr.
+  CLEAR: wa_skb1.
+
+  CALL FUNCTION 'CONVERSION_EXIT_ALPHA_INPUT'
+    EXPORTING
+      input  = wa_items-racct
+    IMPORTING
+      output = lv_saknr.
+  IF <wa_master>-xnegp = abap_true AND lv_saknr = gc_999996.
+    EXIT.
+  ENDIF.
+  CLEAR wa_stat_campo.
+  READ TABLE it_stat_campo INTO wa_stat_campo WITH KEY bukrs = lv_bukrs
+                                                       saknr = lv_saknr
+                                                       BINARY SEARCH .
+  IF sy-subrc EQ 0.
+  ENDIF.
+  READ TABLE it_skb1 INTO wa_skb1 WITH KEY saknr = lv_saknr.
+
+** MVSALV2 - 2022.11.28 - Procesar cantidades grandes - Inicio
+
+* Establecer variables auxiliares
+  lv_hslxx  = wa_items-hslxx.
+  lv_hslxx2 = wa_items-hslxx2. "siempre será igual a lv_hslxx (según programa de extracción)
+  lv_sumar = 0.
+
+* Repetir tantas veces como sea necesario según la cantidad
+* Si hay más de 13 dígitos (teniendo en cuenta decimales), se crean líneas
+* de cantidades 9000000000000 y el resto se deja para la siguiente iteración.
+* Hay que sumar en LV_ITEMNO_ACC para que se añadan líneas
+
+  WHILE lv_seguir EQ abap_true.
+* En la primera iteración no se añadirá línea
+    lv_itemno_acc = lv_itemno_acc + lv_sumar.
+
+* Se compara con la cantidad máxima.
+    IF lv_hslxx LE lc_max_amount.
+*   Si no se llega, se saldrá en la siguiente comprobación del WHILE
+*   ya que se pone LV_SEGUIR a false.
+*   Las cantidades quedan como estaban (la original si es la primera comprobación
+*     o la restada si es una posterior)
+      lv_seguir = abap_false.
+      wa_items-hslxx = lv_hslxx.
+      wa_items-hslxx2 = lv_hslxx2.
+
+    ELSE.
+*   Si la cantidad es de más de 13 dígitos, se crea item con 9000000000000 y se quita
+*   esa cantidad del  total para la siguiente iteración
+
+      wa_items-hslxx = '000009000000000000'.
+      wa_items-hslxx2 = '000009000000000000'.
+      lv_hslxx  = lv_hslxx  - wa_items-hslxx.
+      lv_hslxx2 = lv_hslxx2 - wa_items-hslxx2.
+*   Se fija LV_SUMAR             para que se añada línea al contador (LV_ITEMNO_ACC se usa en subrutinas)
+      lv_sumar = 1.
+    ENDIF.
+*  * MVSALV2 - 2022.11.28 - Fin
+
+    CASE wa_skb1-mitkz.
+      WHEN c_a.
+        PERFORM f_fill_realestate.
+      WHEN c_d.
+        PERFORM f_fill_accountreceivable.
+      WHEN c_k.
+        PERFORM f_fill_accountpayable.
+      WHEN OTHERS.
+        PERFORM f_fill_accountgl USING lv_saknr.
+    ENDCASE.
+
+
+*  ********************************************************************** Currency Amount
+
+    CLEAR: it_currencyamount, lv_amt_doccur.
+    IF wa_items-othea EQ abap_true.
+      EXIT.
+    ENDIF.
+
+    PERFORM f_currency_amnt USING 'D' wa_items-curr.
+
+    IF wa_items-curr NE lw_t001-waers.
+      CLEAR: it_currencyamount, lv_amt_doccur.
+      PERFORM f_currency_amnt USING 'L' lw_t001-waers.
+    ENDIF.
+
+*  ********************************************************************** Extension 1
+
+    PERFORM f_fill_ext1 USING lv_saknr.
+
+** MVSALV2 - 2022.11.28 - Inicio
+  ENDWHILE.
+** MVSALV2 - 2022.11.28 - Fin
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_FILL_EXT1
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_fill_ext1 USING p_saknr.
+  CONSTANTS: c_barra TYPE c VALUE '/'.
+  DATA: wa_cobl    TYPE ci_cobl,
+        lv_zz0014  TYPE zco004-zz0014,
+        lv_flag_re TYPE c,
+        lv_length  TYPE i,
+        lv_dummy   TYPE string,
+        lv_zz0001  TYPE zco001-zz0001.
+  FIELD-SYMBOLS: <lv_cobl> TYPE any.
+
+*>TINGUAR 30/09/2021 Sociedades PT/IT
+  IF r_bukrs[] IS NOT INITIAL AND wa_items-rbukrs IN r_bukrs.
+    IF wa_items-rzzc01 IS NOT INITIAL.
+      wa_items-zz0001 = wa_items-rzzc01.
+    ENDIF.
+*<TINGUAR 30/09/2021 Sociedades PT/IT
+*<HLMEDR1 12/12/2023 S4/HANA ROCO
+  ELSEIF r_bukrs2[] IS NOT INITIAL AND wa_items-rbukrs IN r_bukrs2.
+    wa_items-zz0001 = |{ wa_items-rzzc01 }{ wa_items-rzzc02 }|.
+*>HLMEDR1 12/12/2023 S4/HANA ROCO
+  ELSE.
+    IF wa_items-zz0001 IS NOT INITIAL.
+
+    ELSEIF wa_items-rzzc02 IS NOT INITIAL.
+      READ TABLE it_zco001 INTO wa_zco001 WITH KEY zco02 = wa_items-rzzc02.
+      IF sy-subrc EQ 0.
+        MOVE wa_zco001-zz0001 TO wa_items-zz0001.
+      ELSE.
+        MOVE wa_items-rzzc02 TO wa_items-zz0001.
+      ENDIF.
+    ELSEIF wa_items-rzzc01 IS NOT INITIAL.
+      MOVE wa_items-rzzc01 TO wa_items-zz0001.
+*    PERFORM f_conv_alpha_input USING c_i wa_items-zz0001 CHANGING lv_zz0001.
+*    READ TABLE it_zco001 INTO wa_zco001 WITH KEY zco02 = lv_zz0001.
+*    IF sy-subrc NE 0.
+*      CLEAR wa_items-zz0001.
+*    ENDIF.
+    ENDIF.
+  ENDIF.
+
+  IF wa_items-zzc04 IS NOT INITIAL.
+    PERFORM f_conv_alpha_input USING c_i wa_items-zzc04 CHANGING lv_zz0014.
+    READ TABLE it_zco004 INTO wa_zco004 WITH KEY zz0014 = lv_zz0014.
+    IF sy-subrc EQ 0.
+      MOVE wa_zco004-zz0004 TO wa_items-zzc04.
+    ENDIF.
+  ENDIF.
+
+  LOOP AT it_campos INTO wa_campos WHERE tip = c_exc.
+    CLEAR wa_cobl.
+    UNASSIGN <lv_cobl>.
+    ASSIGN COMPONENT wa_campos-s4h OF STRUCTURE wa_cobl TO <lv_cobl>.
+    UNASSIGN <lv_value>.
+    ASSIGN COMPONENT wa_campos-ecc OF STRUCTURE wa_items TO <lv_value>.
+    IF <lv_value> IS ASSIGNED.
+      IF <lv_value> IS NOT INITIAL.
+        IF <lv_cobl> IS ASSIGNED.
+          PERFORM f_conv_alpha_input USING c_i <lv_value> CHANGING <lv_cobl>.
+          ASSIGN <lv_cobl> TO <lv_value>.
+        ENDIF.
+*ini modif ALF validar valores campos ZZ 14.10.2024
+        READ TABLE  it_zcoxxx WITH KEY campo = wa_campos-s4h zz00xx = <lv_value> TRANSPORTING NO FIELDS.
+        IF sy-subrc NE 0.
+          UNASSIGN <lv_value>.
+          ASSIGN COMPONENT wa_campos-con OF STRUCTURE wa_cte_co TO <lv_value>.
+          IF <lv_value> IS ASSIGNED.
+          ENDIF.
+        ENDIF.
+        IF <lv_value> IS ASSIGNED.
+*fin modif ALF validar valores campos ZZ 14.10.2024
+          CLEAR it_extension1.
+          it_extension1-field1 = lv_itemno_acc.
+          it_extension1-field2 = wa_campos-s4h.
+          it_extension1-field3 = <lv_value>.
+          APPEND it_extension1.
+        ENDIF.
+      ELSE.
+        UNASSIGN <lv_stat>.
+        ASSIGN COMPONENT wa_campos-stat OF STRUCTURE wa_stat_campo TO <lv_stat>.
+        IF <lv_stat> IS ASSIGNED.
+          IF <lv_stat> = c_o.
+            UNASSIGN <lv_value>.
+            ASSIGN COMPONENT wa_campos-con OF STRUCTURE wa_cte_co TO <lv_value>.
+            IF <lv_value> IS ASSIGNED.
+              CLEAR it_extension1.
+              it_extension1-field1 = lv_itemno_acc.
+              it_extension1-field2 = wa_campos-s4h.
+              it_extension1-field3 = <lv_value>.
+              APPEND it_extension1.
+            ENDIF.
+          ENDIF.
+        ENDIF.
+      ENDIF.
+    ENDIF.
+  ENDLOOP.
+
+  CLEAR lv_flag_re.
+  IF wa_items-imkey IS INITIAL.
+    LOOP AT it_campos INTO wa_campos WHERE tip = c_exc2.
+      UNASSIGN <lv_stat>.
+      ASSIGN COMPONENT wa_campos-stat OF STRUCTURE wa_stat_campo TO <lv_stat>.
+      IF <lv_stat> IS ASSIGNED.
+        IF <lv_stat> = c_o.
+          UNASSIGN <lv_value>.
+          ASSIGN (wa_campos-con) TO <lv_value>.
+          IF <lv_value> IS ASSIGNED.
+            CLEAR it_extension1.
+            it_extension1-field1 = lv_itemno_acc.
+            it_extension1-field2 = wa_campos-s4h.
+            it_extension1-field3 = <lv_value>.
+            APPEND it_extension1.
+            lv_flag_re = abap_true.
+          ENDIF.
+        ENDIF.
+      ENDIF.
+    ENDLOOP.
+
+    IF lv_flag_re EQ abap_true.
+      CLEAR it_realestate.
+      MOVE: lv_itemno_acc   TO it_realestate-itemno_acc,
+            wa_cte_co-swenr TO it_realestate-business_entity,
+            wa_cte_co-snksl TO it_realestate-serv_charge_key,
+            wa_cte_co-sempsl TO it_realestate-settlement_unit,
+            wa_cte_co-dabrbez TO it_realestate-ref_date.
+      APPEND it_realestate.
+    ENDIF.
+  ELSE.
+
+    lv_length = strlen( wa_items-imkey ).
+    IF lv_length >= 3.
+      CLEAR it_realestate.
+      it_realestate-itemno_acc = lv_itemno_acc.
+      SPLIT wa_items-imkey+3 AT c_barra INTO lv_dummy
+                                             it_realestate-business_entity
+                                             it_realestate-serv_charge_key
+                                             it_realestate-settlement_unit.
+      PERFORM f_conv_alpha_input USING gc_input
+                                       it_realestate-settlement_unit
+                              CHANGING it_realestate-settlement_unit.
+
+      it_realestate-ref_date = wa_items-dabrz.
+      APPEND it_realestate.
+    ENDIF.
+
+  ENDIF.
+
+  LOOP AT it_campos INTO wa_campos WHERE tip = c_buk AND bukrs = lv_bukrs.
+    READ TABLE it_extension1 WITH KEY field1 = lv_itemno_acc
+                                      field2 = wa_campos-s4h.
+    IF sy-subrc NE 0.
+      UNASSIGN <lv_value>.
+      ASSIGN COMPONENT wa_campos-con OF STRUCTURE wa_cte_co TO <lv_value>.
+      IF <lv_value> IS ASSIGNED.
+        CLEAR it_extension1.
+        it_extension1-field1 = lv_itemno_acc.
+        it_extension1-field2 = wa_campos-s4h.
+        it_extension1-field3 = <lv_value>.
+        APPEND it_extension1.
+      ENDIF.
+    ENDIF.
+  ENDLOOP.
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_READ_CO
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_read_co .
+
+  SELECT SINGLE bukrs, waers, ktopl, fstva, spras
+    INTO @lw_t001
+    FROM t001
+   WHERE bukrs EQ @lv_bukrs.
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+  SELECT 'ZZ0001' AS campo,zz0001
+*    INTO TABLE @it_zco002
+    APPENDING TABLE @it_zcoxxx
+    FROM zco001
+   WHERE bukrs  EQ @lv_bukrs
+"<!-- [LORTIZR - 20250226] 5000005012: Objetos analíticos - Línea de negocio
+*     AND spras  EQ @c_spras
+"--> [LORTIZR - 20250226] 5000005012: Objetos analíticos - Línea de negocio
+    ORDER BY zz0001.
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+
+  SELECT 'ZZ0002' AS campo,zz0002
+*    INTO TABLE @it_zco002
+    APPENDING TABLE @it_zcoxxx
+    FROM zco002
+   WHERE bukrs  EQ @lv_bukrs
+     AND spras  EQ @c_spras
+    ORDER BY zz0002.
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+  SELECT 'ZZ0003' AS campo,zz0003
+*    INTO TABLE @it_zco003
+        APPENDING TABLE @it_zcoxxx
+    FROM zco003
+   WHERE bukrs  EQ @lv_bukrs
+     AND spras  EQ @c_spras
+   ORDER BY zz0003.
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+  SELECT 'ZZ0004' AS campo,zz0004
+*    INTO TABLE @it_zco004
+        APPENDING TABLE @it_zcoxxx
+    FROM zco004
+   WHERE bukrs  EQ @lv_bukrs
+     AND spras  EQ @c_spras
+   ORDER BY zz0004.
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+  SELECT 'ZZ0005' AS campo,zz0005
+*    INTO TABLE @it_zco005
+        APPENDING TABLE @it_zcoxxx
+    FROM zco005
+   WHERE bukrs  EQ @lv_bukrs
+     AND spras  EQ @c_spras
+   ORDER BY zz0005.
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+  SELECT 'ZZ0006' AS campo,zz0006
+*    INTO TABLE @it_zco006
+        APPENDING TABLE @it_zcoxxx
+    FROM zco006
+   WHERE bukrs  EQ @lv_bukrs
+     AND spras  EQ @c_spras
+   ORDER BY zz0006.
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+  SELECT 'ZZ0007' AS campo,zz0007
+*    INTO TABLE @it_zco007
+        APPENDING TABLE @it_zcoxxx
+    FROM zco007
+   WHERE bukrs  EQ @lv_bukrs
+     AND spras  EQ @c_spras
+   ORDER BY zz0007.
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+  SELECT 'ZZ0008' AS campo,zz0008
+*    INTO TABLE @it_zco008
+        APPENDING TABLE @it_zcoxxx
+    FROM zco008
+   WHERE bukrs  EQ @lv_bukrs
+     AND spras  EQ @c_spras
+   ORDER BY zz0008.
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+  SELECT 'ZZ0009' AS campo,zz0009
+*    INTO TABLE @it_zco009
+        APPENDING TABLE @it_zcoxxx
+    FROM zco009
+   WHERE bukrs  EQ @lv_bukrs
+     AND spras  EQ @c_spras
+   ORDER BY zz0009.
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+  SELECT 'ZZ0010' AS campo,zz0010
+*    INTO TABLE @it_zco010
+        APPENDING TABLE @it_zcoxxx
+    FROM zco010
+   WHERE bukrs  EQ @lv_bukrs
+     AND spras  EQ @c_spras
+   ORDER BY zz0010.
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+  SELECT 'ZZ0011' AS campo,zz0011
+*    INTO TABLE @it_zco011
+        APPENDING TABLE @it_zcoxxx
+    FROM zco011
+   WHERE bukrs EQ @lv_bukrs
+     AND spras EQ @c_spras
+   ORDER BY zz0011.
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+  SELECT 'ZZ0012' AS campo,zz0012
+*    INTO TABLE @it_zco012
+        APPENDING TABLE @it_zcoxxx
+    FROM zco012
+   WHERE bukrs  EQ @lv_bukrs
+     AND spras  EQ @c_spras
+   ORDER BY zz0012.
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+  SELECT 'ZZ0013' AS campo,zz0013
+*    INTO TABLE @it_zco013
+        APPENDING TABLE @it_zcoxxx
+    FROM zco013
+   WHERE bukrs  EQ @lv_bukrs
+     AND spras  EQ @c_spras
+   ORDER BY zz0013.
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+  "Code Inspector - Se realizó análisis, pero se considera riesgoso realizar cambios
+  SELECT saknr
+         mitkz
+    INTO TABLE it_skb1
+    FROM skb1
+   WHERE bukrs = lv_bukrs.                           "#EC CI_SEL_NESTED
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+  " Se seleccionan las cuentas para saber si son obligatorios los campos analíticos
+
+
+  SELECT saknr, xbilk
+    FROM ska1
+    INTO TABLE @it_ska1
+    FOR ALL ENTRIES IN @<wa_master>-accounts
+    WHERE ktopl EQ @lw_t001-ktopl
+      AND saknr EQ @<wa_master>-accounts-gl_account.
+  IF sy-subrc EQ 0.
+
+  ENDIF.
+
+  CLEAR lv_imkey.
+
+  "Code Inspector - Se realizó análisis, pero se considera riesgoso realizar cambios
+  SELECT SINGLE *
+    FROM zfi_ctes_co
+    INTO @wa_cte_co
+   WHERE bukrs EQ @lv_bukrs.                         "#EC CI_SEL_NESTED
+  IF sy-subrc EQ 0.
+    "Code Inspector - Se realizó análisis, pero se considera riesgoso realizar cambios
+    SELECT SINGLE imkey
+      INTO lv_imkey
+      FROM viscsu
+     WHERE bukrs = wa_cte_co-bukrs
+       AND swenr = wa_cte_co-swenr
+       AND snksl = wa_cte_co-snksl
+       AND sempsl = wa_cte_co-sempsl.                "#EC CI_SEL_NESTED
+    IF sy-subrc EQ 0.
+
+    ENDIF.
+
+  ENDIF.
+
+
+  "Code Inspector - Se realizó análisis, pero se considera riesgoso realizar cambios
+  SELECT a~zz0001,
+         a~zco02
+    INTO TABLE @it_zco001
+    FROM zco001 AS a
+   INNER JOIN t001 AS b
+      ON a~bukrs = b~bukrs
+"<!-- [LORTIZR - 20250226] 5000005012: Objetos analíticos - Línea de negocio
+*     AND a~spras = b~spras
+"--> [LORTIZR - 20250226] 5000005012: Objetos analíticos - Línea de negocio
+   WHERE a~bukrs = @lv_bukrs.                        "#EC CI_SEL_NESTED
+  IF sy-subrc EQ 0.
+    SORT it_zco001 BY zz0001.
+  ENDIF.
+
+
+  "Code Inspector - Se realizó análisis, pero se considera riesgoso realizar cambios
+  SELECT a~zz0004,
+         a~zz0014
+    INTO TABLE @it_zco004
+    FROM zco004 AS a
+   INNER JOIN t001 AS b
+      ON a~bukrs = b~bukrs
+     AND a~spras = b~spras
+   WHERE a~bukrs = @lv_bukrs.                        "#EC CI_SEL_NESTED
+  IF sy-subrc EQ 0.
+    SORT it_zco004 BY zz0004.
+  ENDIF.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_VALIDA_CAMPOS_CO
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_valida_campos_co .
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_FILL_ACCOUNTGL
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_fill_accountgl USING p_saknr.
+********************************************************************** AccountGL
+  DATA:lv_pernr      TYPE cobl-pernr,
+       lv_budat      TYPE cobl-budat,
+       lv_bukrs      TYPE t001-bukrs,
+       lv_kokrs      TYPE csks-kokrs,
+       lv_kostl      TYPE csks-kostl,
+       lv_setnr      TYPE rgsbs-setnr VALUE 'ZMFI_SOC_ASISTENCIA_HANA',
+       lt_set_values TYPE TABLE OF rgsb4,                  "Valores de un set.
+       lt_rango      TYPE sabp_t_range_options,
+       ls_rango      TYPE LINE OF sabp_t_range_options.
+
+  CLEAR it_accountgl.
+
+  MOVE: lv_itemno_acc TO it_accountgl-itemno_acc,
+        wa_items-racct TO it_accountgl-gl_account,
+        wa_items-concc TO it_accountgl-item_text,
+        wa_items-posdat TO it_accountgl-value_date,
+        wa_items-assia TO it_accountgl-alloc_nmbr,
+        wa_items-rcntr TO it_accountgl-costcenter,
+        wa_items-vbund TO it_accountgl-trade_id,
+        wa_items-rbusa TO it_accountgl-bus_area.
+
+*ini ALF 15.10.2024 asignar campos KOSTL
+  lv_budat = it_accountgl-value_date.
+  lv_bukrs = wa_items-rbukrs.
+  lv_kostl = it_accountgl-costcenter.
+  IF lv_kostl IS NOT INITIAL.
+    CALL FUNCTION 'RK_KOKRS_FIND'
+      EXPORTING
+        bukrs                  = lv_bukrs
+      IMPORTING
+        kokrs                  = lv_kokrs
+      EXCEPTIONS
+        assignment_not_allowed = 1
+        insufficient_input     = 2
+        no_kokrs_assigned      = 3
+        no_kokrs_for_bukrs     = 4
+        no_kokrs_for_bu_gb     = 5
+        wrong_kokrs_for_bukrs  = 6
+        wrong_kokrs_for_bu_gb  = 7
+        OTHERS                 = 8.
+
+    IF sy-subrc EQ 0.
+      CALL FUNCTION 'RK_KOSTL_CHECK'
+        EXPORTING
+          datum                = lv_budat
+          kokrs                = lv_kokrs
+          kostl                = lv_kostl
+        EXCEPTIONS
+          input_error          = 1
+          kostl_not_complete   = 2
+          kostl_not_found      = 3
+          no_gsber             = 4
+          no_primary_posting   = 5
+          no_revenues_posting  = 6
+          no_secundary_posting = 7
+          text_not_found       = 8
+          wrong_bukrs          = 9
+          wrong_gsber          = 10
+          wrong_katyp          = 11
+          cca_not_active       = 12
+          OTHERS               = 13.
+      IF sy-subrc <> 0. "asignar constante
+        it_accountgl-costcenter = wa_cte_co-kostl.
+      ENDIF.
+    ENDIF.
+  ENDIF.
+*ini ALF 15.10.2024 asignar campos PERNR
+
+*> TINGUAR 29/03/2022 cuenta de balance pero envían un VAT de tercero
+  IF wa_items-thirp IS NOT INITIAL.
+    PERFORM f_get_bp USING wa_items-thirp CHANGING it_accountgl-part_acct.
+  ENDIF.
+*< TINGUAR 29/03/2022 cuenta de balance pero envían un VAT de tercero
+
+* ROLL-OUT Asistencia*******************start
+** CRG 04082025 se sustituye las sociedades por el set ZMFI_SOC_ASISTENCIA_HANA
+  "Función para calcular los valores del set
+  CALL FUNCTION 'G_SET_GET_ALL_VALUES'
+    EXPORTING
+      setnr      = lv_setnr
+    TABLES
+      set_values = lt_set_values.
+
+  "Llevamos los valores del set a nuestro rango
+  LOOP AT lt_set_values INTO DATA(ls_set_values).
+    ls_rango-low    = ls_set_values-from.
+    ls_rango-sign   = 'I'.
+    ls_rango-option = 'BT'.
+    IF ls_set_values-from <> ls_set_values-to.
+      ls_rango-high = ls_set_values-to.
+    ELSE.
+      ls_rango-high = ls_set_values-from.
+    ENDIF.
+    APPEND ls_rango TO lt_rango.
+    CLEAR ls_rango.
+  ENDLOOP.
+
+*  IF wa_items-rbukrs = '0021' OR
+*    wa_items-rbukrs = '0065'.
+  IF wa_items-rbukrs IN lt_rango.
+    MOVE wa_items-segms TO it_accountgl-segment.
+  ELSEIF wa_items-rbukrs = '0221'.
+    MOVE wa_items-segms TO it_accountgl-segment.
+  ENDIF.
+* ROLL-OUT Asistencia*******************end
+
+  IF lv_blart EQ c_zr.
+    IF wa_items-othea EQ abap_true.
+      EXIT.
+    ELSEIF wa_items-othea NE 'C'.
+      CALL FUNCTION 'CONVERSION_EXIT_ALPHA_OUTPUT'
+        EXPORTING
+          input  = wa_items-hslxx
+        IMPORTING
+          output = wa_items-hslxx.
+
+      MOVE: wa_items-othea TO it_accountgl-base_uom.
+
+      it_accountgl-quantity = wa_items-hslxx / 100.
+    ENDIF.
+  ENDIF.
+
+  LOOP AT it_campos INTO wa_campos WHERE tip = c_bseg.
+    UNASSIGN <lv_value>.
+    ASSIGN COMPONENT wa_campos-s4h OF STRUCTURE it_accountgl TO <lv_value>.
+
+****ini ALF 15.10.2024 asignar campos PERNR
+***    UNASSIGN <lv_value_item>.
+***    ASSIGN COMPONENT wa_campos-ecc OF STRUCTURE wa_items TO <lv_value_item>.
+***    IF <lv_value_item> IS ASSIGNED.
+***      PERFORM f_conv_alpha_input USING c_i <lv_value_item> CHANGING <lv_value>.
+***
+***      IF wa_campos-con = c_pernr.
+***        lv_pernr = <lv_value>.
+***
+***        CALL FUNCTION 'K_PERNR_CHECK'
+***          EXPORTING
+***            i_pernr           = lv_pernr
+***            i_budat           = lv_budat
+***          EXCEPTIONS
+***            person_unknown    = 1
+***            person_not_active = 2
+***            technical_error   = 3
+***            OTHERS            = 4.
+***        IF sy-subrc <> 0.
+***          CLEAR <lv_value>.
+***        ENDIF.
+***      ENDIF.
+***    ENDIF.
+****fin ALF 15.10.2024 asignar campos PERNR
+
+    IF <lv_value> IS ASSIGNED.
+      IF <lv_value> IS INITIAL.
+
+        UNASSIGN <lv_stat>.
+        ASSIGN COMPONENT wa_campos-stat OF STRUCTURE wa_stat_campo TO <lv_stat>.
+        IF <lv_stat> IS ASSIGNED.
+          IF <lv_stat> = c_o.
+            ASSIGN COMPONENT wa_campos-con OF STRUCTURE wa_cte_co TO <lv_cons>.
+            IF <lv_cons> IS ASSIGNED .
+              MOVE <lv_cons> TO <lv_value>.
+            ENDIF.
+          ENDIF.
+        ENDIF.
+      ENDIF.
+    ENDIF.
+  ENDLOOP.
+
+  APPEND it_accountgl.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_FILL_ACCOUNTPAYABLE
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_fill_accountpayable .
+********************************************************************** AccountPayable K
+  CLEAR it_accountpayable.
+
+  MOVE: lv_itemno_acc TO it_accountpayable-itemno_acc,
+        wa_items-racct TO it_accountpayable-gl_account,
+        wa_items-thirp TO it_accountpayable-vendor_no,
+
+* SMV - Inicio
+*        wa_items-concc TO it_accountpayable-item_text,
+         wa_items-concc TO it_accountpayable-item_text,
+* SMV - End
+        wa_items-posdat TO it_accountpayable-bline_date,
+*        wa_items-assia TO it_accountpayable-alloc_nmbr,
+*        wa_items-rcntr TO it_accountpayable-costcenter,
+*        wa_items-vbund TO it_accountpayable-trade_id,
+        wa_items-rbusa TO it_accountpayable-bus_area.
+  APPEND it_accountpayable.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_FILL_ACCOUNTRECEIVABLE
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_fill_accountreceivable .
+********************************************************************** AccountReceivable  D
+  CLEAR it_accountreceivable.
+
+  MOVE: lv_itemno_acc TO it_accountreceivable-itemno_acc,
+        wa_items-racct TO it_accountreceivable-gl_account,
+        wa_items-thirp TO it_accountreceivable-customer,
+
+* SMV - Inicio
+*        wa_items-concc TO it_accountreceivable-item_text,
+         wa_items-concc TO it_accountreceivable-item_text,
+* SMV - End
+        wa_items-posdat TO it_accountreceivable-bline_date,
+*        wa_items-assia TO it_accountreceivable-alloc_nmbr,
+*        wa_items-rcntr TO it_accountreceivable-costcenter,
+*        wa_items-vbund TO it_accountreceivable-trade_id,
+        wa_items-rbusa TO it_accountreceivable-bus_area.
+  APPEND it_accountreceivable.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_FILL_REALESTATE
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_fill_realestate .
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_INIT
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_init .
+  it_campos = VALUE #( ( tip = 'EXC' ecc = 'ZZ0001' s4h = 'ZZ0001' stat = 'COBERTURA' con = 'ZZ0001'   )
+                       ( tip = 'EXC' ecc = 'RZZC11' s4h = 'ZZ0002' stat = 'OFICINA_AUXILIAR' con = 'ZZ0002'   )
+                       ( tip = 'EXC' ecc = 'RZZC03' s4h = 'ZZ0003' stat = 'PRODUCTO' con = 'ZZ0003'   )
+                       ( tip = 'EXC' ecc = 'ZZC04' s4h = 'ZZ0004' stat = 'CARTERA' con = 'ZZ0004'   )
+                       ( tip = 'EXC' ecc = 'RZZC06' s4h = 'ZZ0005' stat = 'CODIGO_SERVICIO' con = 'ZZ0005'   )
+                       ( tip = 'EXC' ecc = 'RZZC07' s4h = 'ZZ0006' stat = 'CLAVE_PRODUCTOR' con = 'ZZ0006'   )
+                       ( tip = 'EXC' ecc = 'RZZC08' s4h = 'ZZ0007' stat = 'ORIGENGR' con = 'ZZ0007'   )
+                       ( tip = 'EXC' ecc = 'ZZ0008' s4h = 'ZZ0008' stat = 'DESTINO' con = 'ZZ0008'   )
+                       ( tip = 'EXC' ecc = 'ZZ0009' s4h = 'ZZ0009' stat = '' con = 'ZZ0009'   )
+                       ( tip = 'EXC' ecc = 'ZZ0010' s4h = 'ZZ0010' stat = '' con = 'ZZ0010'   )
+                       ( tip = 'EXC' ecc = 'NRO12' s4h = 'ZZ0011' stat = 'CONTRATO_RE' con = 'ZZ0011'   )
+                       ( tip = 'EXC' ecc = 'ZZC09' s4h = 'ZZ0012' stat = 'COD_CONCEPTO' con = 'ZZ0012'   )
+                       ( tip = 'EXC' ecc = 'PAISP' s4h = 'ZZ0013' stat = 'PAIS' con = 'ZZ0013'   )
+                       ( tip = 'BSEG' ecc = 'RZZC13' s4h = 'PERSON_NO' stat = 'CODIGO_EMPLEADO' con = 'PERNR'   )
+                       ( tip = 'BSEG' ecc = '' s4h = 'COSTCENTER' stat = 'CECO' con = 'KOSTL'   )
+                       ( tip = 'BSEG' ecc = '' s4h = 'BUS_AREA' stat = 'GSBER' con = ''   )
+                       ( tip = 'EXC2' ecc = '' s4h = 'IMKEY' stat = 'INMUEBLE' con = 'LV_IMKEY'   )
+                       ( tip = 'BSEG' ecc = '' s4h = 'SALES_ORD' stat = 'VBEL2' con = ''   )
+                       ( tip = 'BUK' ecc = '' s4h = 'ZZ0011' stat = '' con = 'ZZ0011' bukrs = '0028' )
+                       ( tip = 'BUK' ecc = '' s4h = 'ZZ0013' stat = '' con = 'ZZ0013' bukrs = '0028' )
+                       ( tip = 'BUK' ecc = '' s4h = 'ZZ0002' stat = '' con = 'ZZ0002' bukrs = '0028' ) ).
+
+*>TINGUAR 23/09/2021 Código concepto en tabla ZMFIT_MAP_CO_CON
+  SELECT bukrs, shkzg, hkont_from, hkont_to, zz0012
+    INTO TABLE @t_map_co_con
+    FROM zmfit_map_co_con.
+*<TINGUAR 23/09/2021 Código concepto en tabla ZMFIT_MAP_CO_CON
+*>TINGUAR 30/09/2021 Sociedades PT/IT
+  r_bukrs = zcl_mxx_dbr_constants=>read_range(
+              iv_program = c_prog_bukrs
+              iv_name    = c_name_bukrs ).
+*<TINGUAR 30/09/2021 Sociedades PT/IT
+
+*>TINGUAR 30/09/2021 Sociedades PT/IT
+  r_bukrs2 = zcl_mxx_dbr_constants=>read_range(
+              iv_program = c_prog_roco
+              iv_name    = c_name_cobmod ).
+*<TINGUAR 30/09/2021 Sociedades PT/IT
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_CREATE_POS_PUENTE
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*&      --> LV_BUKRS
+*&      --> LV_IMP_CERO
+*&      --> LV_POSICION
+*&      --> LW_ZFI73
+*&---------------------------------------------------------------------*
+FORM f_create_pos_puente  USING    pu_bukrs          TYPE bukrs
+                                   pu_imp_cero       TYPE bapidoccur
+                                   pu_imp_lcl_cero   TYPE bapidoccur_31
+                                   pu_posicion       TYPE posnr
+                                   pu_zfi73          TYPE ty_zfi73
+                                   pu_acountgl       TYPE bapiacgl09
+                                   pu_currencyamount TYPE bapiaccr09
+                                   pu_blart          TYPE e1bpache09-doc_type
+                          CHANGING pc_acountgl       TYPE bapiacgl09
+                                   pc_currencyamount TYPE bapiaccr09.
+
+  CONSTANTS: lc_40 TYPE gl_account VALUE '40',
+             lc_50 TYPE gl_account VALUE '50',
+             lc_zs TYPE blart      VALUE 'ZS'.
+
+  CLEAR: pc_acountgl, pc_currencyamount.
+
+  " Se completa la estructura de acountgl
+  pc_acountgl            = pu_acountgl.
+  CLEAR pc_acountgl-costcenter. " Se borra el centro de coste al ser una cuenta de pyg
+
+  pc_acountgl-itemno_acc = pu_posicion.
+  pc_acountgl-comp_code  = pu_bukrs.
+
+  " Se comprueba que la clase de doc es ZS, si es así:
+  " Carga incial de saldo
+
+  IF pu_blart EQ 'ZR'.
+    pc_acountgl-gl_account = 'ZREPARTO'.
+    pc_acountgl-costcenter = '0000009982'.
+  ELSE.
+    pc_acountgl-gl_account = pu_zfi73-hkont_tra_saldo.
+  ENDIF.
+
+  " Se completa la estructura de importe
+  pc_currencyamount                 = pu_currencyamount.
+  pc_currencyamount-itemno_acc      = pu_posicion.
+  pc_currencyamount-amt_doccur      = pu_imp_cero.
+  pc_currencyamount-amt_doccur_long = pu_imp_lcl_cero.
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_SET_STATUS
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*&      --> C_01
+*&---------------------------------------------------------------------*
+FORM f_set_status  USING  p_stat.
+
+  DATA: lv_return     TYPE                   xfeld,
+        lt_ctrl_relac TYPE STANDARD TABLE OF zmfit_ctrl_relac,
+        lt_ctrl_log_e TYPE STANDARD TABLE OF zmfit_ctrl_log_e.
+  " Se realiza el registro en las tablas de control
+  CALL FUNCTION 'ZMFIMF_SET_STATUS'
+    EXPORTING
+      i_mandt           = sy-mandt
+      i_bukrs           = <wa_master>-ctrl_regis-bukrs
+      i_monat           = <wa_master>-ctrl_regis-monat
+      i_gjahr           = <wa_master>-ctrl_regis-gjahr
+      i_znumasi         = <wa_master>-ctrl_regis-znumasi
+      i_znumser         = <wa_master>-ctrl_regis-znumser
+      i_zofcont         = <wa_master>-ctrl_regis-zofcont
+      i_blart           = <wa_master>-ctrl_regis-blart
+      i_cpudt           = <wa_master>-ctrl_regis-zcpudt
+      i_cputm           = <wa_master>-ctrl_regis-cputm
+      i_zstatus_dc      = p_stat
+      i_zstatus_tx      = c_1
+      i_zfiletxt        = <wa_master>-ctrl_regis-zfiletxt
+      i_budat           = sy-datum
+      i_uname           = <wa_master>-ctrl_regis-uname
+      i_zpartido        = c_n
+      i_proceso_manual  = abap_false
+    IMPORTING
+      e_return          = lv_return
+    TABLES
+      t_ctrl_relac      = lt_ctrl_relac
+      t_ctrl_log_e      = lt_ctrl_log_e
+    EXCEPTIONS
+      not_found         = 1
+      not_found_status  = 2
+      not_inserted_bbdd = 3
+      OTHERS            = 4.
+  IF sy-subrc EQ 0 AND lv_return EQ abap_true.
+  ENDIF.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_ES_DUPLICADO
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_es_duplicado USING p_return_valid TYPE c.
+  DATA: lv_zfilexml TYPE zfilexml.
+
+  CLEAR: lv_return_valid,
+         lv_zfilexml.
+
+  lv_zfilexml = <wa_master>-ctrl_regis-zfiletxt.
+  CALL FUNCTION 'ZMFIMF_DUPLICIDAD_DOC'
+    EXPORTING
+      i_bukrs    = <wa_master>-ctrl_regis-bukrs
+      i_monat    = <wa_master>-ctrl_regis-monat
+      i_gjahr    = <wa_master>-ctrl_regis-gjahr
+      i_znumasi  = <wa_master>-ctrl_regis-znumasi
+      i_znumser  = <wa_master>-ctrl_regis-znumser
+      i_zofcont  = <wa_master>-ctrl_regis-zofcont
+      i_blart    = <wa_master>-ctrl_regis-blart
+      i_zfilexml = lv_zfilexml
+      i_uname    = <wa_master>-ctrl_regis-uname
+    IMPORTING
+      e_return   = p_return_valid.
+  IF p_return_valid IS NOT INITIAL.
+*    PERFORM f_set_status USING c_dupl.
+  ENDIF.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_ADD_ERROR
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*&      --> IT_RETURN
+*&---------------------------------------------------------------------*
+FORM f_add_error  USING    p_error TYPE zerror_aa.
+  MOVE-CORRESPONDING: <wa_master>-ctrl_regis TO wa_ctrl_log_e.
+  MOVE <wa_master>-ctrl_regis-zcpudt: TO wa_ctrl_log_e-zcredat,
+                                    TO wa_ctrl_log_e-zupddat.
+  MOVE <wa_master>-ctrl_regis-cputm: TO wa_ctrl_log_e-zupdtim,
+                                   TO wa_ctrl_log_e-zcretim.
+
+
+  MOVE-CORRESPONDING p_error TO wa_ctrl_log_e.
+*Ini RDJOSE2 SE QUITA LIMITE DE 255
+*  IF wa_ctrl_log_e-contador LT 255.
+  ADD 1 TO wa_ctrl_log_e-contador.
+  APPEND wa_ctrl_log_e TO it_ctrl_log_e.
+*  ENDIF.
+*fIni RDJOSE2 SE QUITA LIMITE DE 255
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_ADD_BELNR
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_add_belnr USING p_obj_key.
+  CLEAR wa_ctrl_relac.
+
+  MOVE: <wa_master>-ctrl_regis-bukrs TO wa_ctrl_relac-bukrs,
+        <wa_master>-ctrl_regis-monat TO wa_ctrl_relac-monat,
+        <wa_master>-ctrl_regis-gjahr TO wa_ctrl_relac-gjahr,
+        <wa_master>-ctrl_regis-znumasi TO wa_ctrl_relac-znumasi,
+        <wa_master>-ctrl_regis-blart TO wa_ctrl_relac-blart,
+        <wa_master>-ctrl_regis-docnum TO wa_ctrl_relac-docnum,
+        p_obj_key(10)                 TO wa_ctrl_relac-belnr,
+        <wa_master>-ctrl_regis-zcpudt TO wa_ctrl_relac-budat,
+        sy-uzeit TO wa_ctrl_relac-zcretim,
+        abap_true TO wa_ctrl_relac-zvario_doc_cont,
+        sy-uname TO wa_ctrl_relac-uname.
+
+  APPEND wa_ctrl_relac TO it_ctrl_relac.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_VALIDA_RUTAS
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*&      <-- LV_ERROR
+*&---------------------------------------------------------------------*
+FORM f_valida_rutas  CHANGING p_error.
+  CASE abap_true.
+    WHEN rb_ftp.
+      IF p_dir IS INITIAL OR p_dir_e IS INITIAL OR p_dir_p IS INITIAL .
+        MESSAGE 'Informe todas las rutas' TYPE 'I'.
+        p_error = abap_true.
+      ENDIF.
+      IF p_dir = p_dir_e OR p_dir = p_dir_p OR p_dir_e = p_dir_p.
+        MESSAGE 'Las rutas deben ser diferentes.' TYPE 'I'.
+        p_error = abap_true.
+      ENDIF.
+    WHEN rb_local.
+      IF p_file IS INITIAL OR p_file_e IS INITIAL OR p_file_p IS INITIAL .
+        MESSAGE 'Informe todas las rutas' TYPE 'I'.
+        p_error = abap_true.
+      ENDIF.
+      IF p_file = p_file_e OR p_file = p_file_p OR p_file_e = p_file_p.
+        MESSAGE 'Las rutas deben ser diferentes.' TYPE 'I'.
+        p_error = abap_true.
+      ENDIF.
+  ENDCASE.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_MOVE_FILES
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_move_files USING p_caso p_filename.
+  DATA: lv_copy_to   TYPE string,
+        lv_copy_from TYPE string,
+        lv_subrc     TYPE sy-subrc.
+  CASE p_caso.
+    WHEN c_e.
+      IF rb_ftp EQ abap_true.
+        MOVE: p_dir_e TO lv_copy_to.
+      ELSE.
+        MOVE: p_file_e TO lv_copy_to.
+      ENDIF.
+    WHEN c_s OR c_p.
+      IF rb_ftp EQ abap_true.
+        MOVE: p_dir_p TO lv_copy_to.
+      ELSE.
+        MOVE: p_file_p TO lv_copy_to.
+      ENDIF.
+    WHEN OTHERS.
+      DATA(lv_error) = abap_true.
+  ENDCASE.
+  IF rb_ftp EQ abap_true.
+    MOVE: p_dir TO lv_copy_from.
+  ELSE.
+    MOVE: p_file TO lv_copy_from.
+  ENDIF.
+  IF lv_error IS INITIAL.
+    IF rb_ftp EQ abap_true.
+      PERFORM f_copy_dir USING lv_copy_from lv_copy_to p_filename abap_true CHANGING lv_subrc.
+    ELSE.
+      PERFORM f_copy_file USING lv_copy_from lv_copy_to p_filename abap_true CHANGING lv_subrc.
+    ENDIF.
+  ENDIF.
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_COPY_DIR
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*&      --> LV_COPY_FROM
+*&      --> LV_COPY_TO
+*&      --> P_FILENAME
+*&      --> ABAP_TRUE
+*&      <-- LV_SUBRC
+*&---------------------------------------------------------------------*
+FORM f_copy_dir  USING    p_from
+                          p_to
+                          p_filename
+                          p_delete
+                 CHANGING p_subrc.
+
+  DATA: lv_source TYPE sapb-sappfad,
+        lv_target TYPE sapb-sappfad,
+        lv_length TYPE sapb-length.
+
+  CONSTANTS: c_barra TYPE c VALUE '/'.
+  CLEAR p_subrc.
+  IF p_from IS NOT INITIAL AND p_to IS NOT INITIAL AND p_filename IS NOT INITIAL.
+  ELSE.
+    p_subrc = 4.
+    EXIT.
+  ENDIF.
+
+  CONCATENATE p_from c_barra p_filename INTO lv_source.
+  CONCATENATE p_to c_barra p_filename INTO lv_target.
+
+*  CALL FUNCTION 'SCMS_DOWNLOAD'
+*    EXPORTING
+*      filename = lv_target
+*      binary   = ' '
+*      frontend = ' '
+*    TABLES
+*      data     = it_datos_fich
+*    EXCEPTIONS
+*      error    = 1
+*      OTHERS   = 2.
+
+  CALL FUNCTION 'ARCHIVFILE_SERVER_TO_SERVER'
+    EXPORTING
+      sourcepath       = lv_source
+      targetpath       = lv_target
+    IMPORTING
+      length           = lv_length
+    EXCEPTIONS
+      error_file       = 1
+      no_authorization = 2
+      OTHERS           = 3.
+  IF sy-subrc EQ 0.
+  ELSE.
+    p_subrc = sy-subrc.
+    EXIT.
+  ENDIF.
+
+  PERFORM f_check_file_exists USING lv_target CHANGING p_subrc.
+
+  IF p_delete EQ abap_true AND p_subrc IS INITIAL.
+    DELETE DATASET lv_source.
+    IF sy-subrc EQ 0.
+      CLOSE DATASET lv_source.
+    ELSE.
+      p_subrc = 4.
+    ENDIF.
+  ENDIF.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form check_file_exists
+*&---------------------------------------------------------------------*
+* text
+*----------------------------------------------------------------------*
+* -->P_pa_appl text
+*----------------------------------------------------------------------*
+FORM f_check_file_exists USING p_file CHANGING p_subrc.
+  DATA: wa_file   LIKE rlgrap-filename,
+        lv_result TYPE abap_bool.
+  IF rb_ftp EQ abap_true.
+    wa_file = p_file.
+    OPEN DATASET wa_file FOR INPUT IN TEXT MODE ENCODING DEFAULT.
+    IF sy-subrc = 8.
+      MOVE sy-subrc TO p_subrc.
+    ELSE.
+      CLOSE DATASET p_file.
+    ENDIF.
+  ELSE.
+    CALL METHOD cl_gui_frontend_services=>directory_exist
+      EXPORTING
+        directory            = p_file
+      RECEIVING
+        result               = lv_result
+      EXCEPTIONS
+        cntl_error           = 1
+        error_no_gui         = 2
+        wrong_parameter      = 3
+        not_supported_by_gui = 4
+        OTHERS               = 5.
+    IF lv_result EQ abap_true.
+      CLEAR p_subrc.
+    ELSE.
+      p_subrc = 4.
+    ENDIF.
+  ENDIF.
+
+ENDFORM. " check_file_exists
+**&---------------------------------------------------------------------*
+**& Form F_SHOW_LOG
+**&---------------------------------------------------------------------*
+**& text
+**&---------------------------------------------------------------------*
+**& -->  p1        text
+**& <--  p2        text
+**&---------------------------------------------------------------------*
+*FORM f_show_log .
+*  "Field catalog
+*  PERFORM crear_fieldcat.
+*  "Genera sort
+*  PERFORM f_get_sort.
+*  "Genera Layout de campos
+*  PERFORM f_get_layout.
+*  "Muestra ALV
+*  PERFORM f_alv_display_report.
+*ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_SAVE_ERROR
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_save_error .
+  LOOP AT <wa_master>-ctrl_log_e INTO wa_ctrl_log_e.
+    "Code Inspector - Se realizó análisis, pero se considera riesgoso realizar cambios
+    MODIFY zmfit_ctrl_log_e FROM wa_ctrl_log_e.     "#EC CI_IMUD_NESTED
+  ENDLOOP.
+  IF sy-subrc EQ 0.
+    COMMIT WORK AND WAIT.
+  ENDIF.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_SAVE_BELNR
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_save_belnr .
+  LOOP AT <wa_master>-ctrl_relac INTO wa_ctrl_relac.
+    "Code Inspector - Se realizó análisis, pero se considera riesgoso realizar cambios
+    MODIFY zmfit_ctrl_relac FROM wa_ctrl_relac.     "#EC CI_IMUD_NESTED
+  ENDLOOP.
+  IF sy-subrc EQ 0.
+    COMMIT WORK AND WAIT.
+  ENDIF.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_CONV_ALPHA_INPUT
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*&      <-- P_KOSTL
+*&---------------------------------------------------------------------*
+FORM f_conv_alpha_input USING p_tipo p_input CHANGING p_output.
+  DATA(lv_input) = 'CONVERSION_EXIT_ALPHA_INPUT'.
+  DATA(lv_output) = 'CONVERSION_EXIT_ALPHA_OUTPUT'.
+  DATA: lv_func TYPE string.
+  IF p_tipo = gc_input.
+    MOVE lv_input TO lv_func.
+  ELSEIF p_tipo = gc_output.
+    MOVE lv_output TO lv_func.
+  ENDIF.
+  CALL FUNCTION lv_func
+    EXPORTING
+      input  = p_input
+    IMPORTING
+      output = p_output.
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_READ_DIR
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*&      --> P_DIR
+*&---------------------------------------------------------------------*
+FORM f_read_dir  USING p_dir.
+  DATA: lv_dirname TYPE epsf-epsdirnam,
+        lt_dirlist TYPE STANDARD TABLE OF epsfili.
+*  CALL FUNCTION 'RZL_READ_DIR_LOCAL'
+*    EXPORTING
+*      name           = p_dir
+*    TABLES
+*      file_tbl       = ifile2
+*    EXCEPTIONS
+*      argument_error = 1
+*      not_found      = 2
+*      OTHERS         = 3.
+  lv_dirname = p_dir.
+  CALL FUNCTION 'EPS_GET_DIRECTORY_LISTING'
+    EXPORTING
+      dir_name               = lv_dirname
+*     FILE_MASK              = ' '
+*   IMPORTING
+*     DIR_NAME               =
+*     FILE_COUNTER           =
+*     ERROR_COUNTER          =
+    TABLES
+      dir_list               = lt_dirlist
+    EXCEPTIONS
+      invalid_eps_subdir     = 1
+      sapgparam_failed       = 2
+      build_directory_failed = 3
+      no_authorization       = 4
+      read_directory_failed  = 5
+      too_many_read_errors   = 6
+      empty_directory_list   = 7
+      OTHERS                 = 8.
+  IF sy-subrc EQ 0.
+*    LOOP AT ifile2.
+*
+*      MOVE ifile2-name TO ifile.
+*      APPEND ifile.
+*    ENDLOOP.
+    LOOP AT lt_dirlist INTO DATA(ls_dirlist).
+      MOVE ls_dirlist-name TO ifile.
+      APPEND ifile.
+    ENDLOOP.
+  ENDIF.
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_READ_FILE
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*&      --> P_FILE
+*&---------------------------------------------------------------------*
+FORM f_read_file  USING    p_file.
+  TYPES: BEGIN OF ty_file_table,
+           line(200),
+         END OF ty_file_table.
+  DATA: it_file_table TYPE STANDARD TABLE OF ty_file_table,
+        wa_file_table LIKE LINE OF it_file_table.
+  DATA: lv_count TYPE i.
+
+  CALL METHOD cl_gui_frontend_services=>directory_list_files
+    EXPORTING
+      directory                   = p_file
+*     filter                      = '*.*'
+      files_only                  = abap_true
+*     directories_only            =
+    CHANGING
+      file_table                  = it_file_table
+      count                       = lv_count
+    EXCEPTIONS
+      cntl_error                  = 1
+      directory_list_files_failed = 2
+      wrong_parameter             = 3
+      error_no_gui                = 4
+      not_supported_by_gui        = 5
+      OTHERS                      = 6.
+  IF sy-subrc = 0.
+    LOOP AT it_file_table INTO wa_file_table.
+      MOVE wa_file_table-line TO ifile.
+      APPEND ifile.
+    ENDLOOP.
+  ENDIF.
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_OBTENER_FICHERO_LOCAL
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*&      --> LV_FILE
+*&---------------------------------------------------------------------*
+FORM f_obtener_fichero_local  USING  p_file.
+  DATA: lv_file    TYPE string,
+        lv_flength TYPE i.
+
+  lv_file = p_file.
+
+  CALL METHOD cl_gui_frontend_services=>gui_upload
+    EXPORTING
+      filename                = lv_file
+    IMPORTING
+      filelength              = lv_flength
+    CHANGING
+      data_tab                = it_datos_fich
+    EXCEPTIONS
+      file_read_error         = 1
+      no_batch                = 2
+      gui_refuse_filetransfer = 3
+      invalid_type            = 4
+      no_authority            = 5
+      unknown_error           = 6
+      OTHERS                  = 24.
+  IF sy-subrc EQ 0.
+  ENDIF.
+ENDFORM.
+
+**&---------------------------------------------------------------------*
+**&      Form  F_GET_SORT
+**&---------------------------------------------------------------------*
+**       text
+**----------------------------------------------------------------------*
+**  -->  p1        text
+**  <--  p2        text
+**----------------------------------------------------------------------*
+*FORM f_get_sort .
+*
+*  "Sort
+*  CLEAR: w_alv_sort, t_alv_sort.
+*  w_alv_sort-tabname            = lc_tabname.
+*  w_alv_sort-fieldname          = lc_taxtype_01.
+*  w_alv_sort-up                 = abap_true.
+*  APPEND w_alv_sort TO t_alv_sort.
+*  CLEAR w_alv_sort.
+*
+*
+*  w_alv_sort-tabname            = lc_tabname.
+*  w_alv_sort-fieldname          = lc_stcd1_01.
+*  w_alv_sort-up                 = abap_true.
+*  APPEND w_alv_sort TO t_alv_sort.
+*  CLEAR w_alv_sort.
+*
+*  w_alv_sort-tabname            = lc_tabname.
+*  w_alv_sort-fieldname          = lc_partner.
+*  w_alv_sort-up                 = abap_true.
+*  APPEND w_alv_sort TO t_alv_sort.
+*  CLEAR w_alv_sort.
+*ENDFORM.                    " F_GET_SORT
+**&---------------------------------------------------------------------*
+**&      Form  F_GET_LAYOUT
+**&---------------------------------------------------------------------*
+**       text
+**----------------------------------------------------------------------*
+**  -->  p1        text
+**  <--  p2        text
+**----------------------------------------------------------------------*
+*FORM f_get_layout .
+*
+*  " Características de LAYOUT
+*  w_alv_layout-colwidth_optimize = abap_true.
+*  w_alv_layout-flexible_key      = abap_true.
+*  w_alv_layout-zebra             = abap_true.
+*  w_alv_layout-box_fieldname     = c_selec.
+**  w_alv_layout-info_fieldname    = c_color.
+*  w_alv_layout-confirmation_prompt = abap_true.
+*ENDFORM.                    " F_GET_LAYOUT
+**&---------------------------------------------------------------------*
+**&      Form  F_ALV_DISPLAY_REPORT
+**&---------------------------------------------------------------------*
+**       text
+**----------------------------------------------------------------------*
+**  -->  p1        text
+**  <--  p2        text
+**----------------------------------------------------------------------*
+*FORM f_alv_display_report .
+*  CONSTANTS lc_save(1) TYPE c VALUE 'A'.
+*  CALL FUNCTION 'REUSE_ALV_GRID_DISPLAY'
+*    EXPORTING
+*      i_callback_program       = sy-repid
+*      i_callback_pf_status_set = 'PF_STATUS_SET'
+*      i_callback_user_command  = 'USER_COMMAND'
+*      i_callback_top_of_page   = 'F_TOP_OF_PAGE'
+*      is_layout                = w_alv_layout
+*      it_fieldcat              = t_alv_fieldcat[]
+*      it_sort                  = t_alv_sort[]
+*      i_save                   = lc_save
+*    TABLES
+*      t_outtab                 = it_log_cab
+*    EXCEPTIONS
+*      program_error            = 1
+*      OTHERS                   = 2.
+*  IF sy-subrc NE 0.
+*  ENDIF.
+*ENDFORM.                    " F_ALV_DISPLAY_REPORT
+**&---------------------------------------------------------------------*
+**&      Form  crear_fieldcat
+**&---------------------------------------------------------------------*
+**      Crea el fieltcat para la alv.
+**----------------------------------------------------------------------*
+*FORM crear_fieldcat.
+**-----------------------------------------------------------------------
+** Declaraciones Locales
+**-----------------------------------------------------------------------
+*  DATA: lv_cont TYPE i.
+*
+**-----------------------------------------------------------------------
+** Lógica
+**-----------------------------------------------------------------------
+*
+*  "Limpiamos variables locales
+*  CLEAR: lv_cont.
+*
+*  "FORM rellenar_fieldcat   USING p_fieldname   p_tabname  p_seltext        p_outlen  p_key     p_hotspot p_check CHANGING p_cont p_alv_fieldcat .
+*  PERFORM rellenar_fieldcat USING lc_taxtype_01 lc_tabname lc_taxtype_01    lc_outlen abap_true space space  CHANGING lv_cont t_alv_fieldcat."taxtype_01
+*  PERFORM rellenar_fieldcat USING lc_stcd1_01   lc_tabname 'NIF'            lc_outlen abap_true space space  CHANGING lv_cont t_alv_fieldcat."stcd1_01
+*  PERFORM rellenar_fieldcat USING lc_partner    lc_tabname 'Int. Comercial' lc_outlen abap_true space space  CHANGING lv_cont t_alv_fieldcat."partner
+*  PERFORM rellenar_fieldcat USING lc_name1      lc_tabname 'Name1'          space     abap_true space space  CHANGING lv_cont t_alv_fieldcat."name1
+*  PERFORM rellenar_fieldcat USING lc_name2      lc_tabname 'Name2'          space     abap_true space space  CHANGING lv_cont t_alv_fieldcat."name2
+*  PERFORM rellenar_fieldcat USING lc_gen        lc_tabname 'Dat Gen'        lc_outlen space abap_true abap_true CHANGING lv_cont t_alv_fieldcat."gen
+*  PERFORM rellenar_fieldcat USING lc_dir        lc_tabname 'Direcc'         lc_outlen space abap_true abap_true CHANGING lv_cont t_alv_fieldcat."dir
+*  PERFORM rellenar_fieldcat USING lc_ban        lc_tabname 'Banco'          lc_outlen space abap_true abap_true CHANGING lv_cont t_alv_fieldcat."ban
+*  PERFORM rellenar_fieldcat USING lc_cfi        lc_tabname 'Deud FI'        lc_outlen space abap_true abap_true CHANGING lv_cont t_alv_fieldcat."cfi
+*  PERFORM rellenar_fieldcat USING lc_clo        lc_tabname 'Clien LO'       lc_outlen space abap_true abap_true CHANGING lv_cont t_alv_fieldcat."clo
+*  PERFORM rellenar_fieldcat USING lc_cim        lc_tabname 'Clien Im'       lc_outlen space abap_true abap_true CHANGING lv_cont t_alv_fieldcat."cim
+*  PERFORM rellenar_fieldcat USING lc_pfi        lc_tabname 'Acree FI'       lc_outlen space abap_true abap_true CHANGING lv_cont t_alv_fieldcat."pfi
+*  PERFORM rellenar_fieldcat USING lc_plo        lc_tabname 'Prove Lo'       lc_outlen space abap_true abap_true CHANGING lv_cont t_alv_fieldcat."plo
+*  PERFORM rellenar_fieldcat USING lc_pim        lc_tabname 'Prov Ret'       lc_outlen space abap_true abap_true CHANGING lv_cont t_alv_fieldcat."pim
+*
+*
+*
+*ENDFORM.                    "crear_fieldcat
+**&---------------------------------------------------------------------*
+**       Rellena el fieldcat para la alv
+**----------------------------------------------------------------------*
+**      -->FIELD_NAME text
+**      -->TAB_NAME   text
+**      -->SEL_TEXT   text
+**----------------------------------------------------------------------*
+*FORM rellenar_fieldcat  USING p_fieldname
+*                              p_tabname
+*                              p_seltext
+*                              p_outlen
+*                              p_key
+*                              p_hotspot
+*                              p_check
+*                     CHANGING p_col_pos
+*                              p_alv_fieldcat TYPE slis_t_fieldcat_alv.
+*  DATA:wa_alv_fieldcat TYPE LINE OF slis_t_fieldcat_alv.
+*
+*  CLEAR wa_alv_fieldcat.
+*  wa_alv_fieldcat-col_pos       = p_col_pos.
+*  wa_alv_fieldcat-key           = p_key.
+*  wa_alv_fieldcat-tabname       = p_tabname.
+*  wa_alv_fieldcat-fieldname     = p_fieldname.
+*  wa_alv_fieldcat-seltext_l     = p_seltext.
+*  wa_alv_fieldcat-outputlen     = p_outlen.
+*  wa_alv_fieldcat-hotspot       = p_hotspot.
+*  wa_alv_fieldcat-checkbox      = p_check.
+*
+*  ADD 1 TO p_col_pos.
+*
+*  APPEND wa_alv_fieldcat TO p_alv_fieldcat.
+*
+*ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_COPY_FILE
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*&      --> LV_COPY_FROM
+*&      --> LV_COPY_TO
+*&      --> P_FILENAME
+*&      --> ABAP_TRUE
+*&      <-- LV_SUBRC
+*&---------------------------------------------------------------------*
+FORM f_copy_file  USING    p_from
+                           p_to
+                           p_filename
+                           p_delete
+                  CHANGING p_subrc.
+  DATA: lv_source TYPE string,
+        lv_target TYPE string,
+        lv_length TYPE sapb-length,
+        lv_rc     TYPE i.
+
+  CONSTANTS: c_barra TYPE c VALUE '\'.
+  CLEAR p_subrc.
+  IF p_from IS NOT INITIAL AND p_to IS NOT INITIAL AND p_filename IS NOT INITIAL.
+  ELSE.
+    p_subrc = 4.
+    EXIT.
+  ENDIF.
+
+  CONCATENATE p_from c_barra p_filename INTO lv_source.
+  CONCATENATE p_to c_barra p_filename INTO lv_target.
+
+  CALL METHOD cl_gui_frontend_services=>file_copy
+    EXPORTING
+      source               = lv_source
+      destination          = lv_target
+      overwrite            = abap_true
+    EXCEPTIONS
+      cntl_error           = 1
+      error_no_gui         = 2
+      wrong_parameter      = 3
+      disk_full            = 4
+      access_denied        = 5
+      file_not_found       = 6
+      destination_exists   = 7
+      unknown_error        = 8
+      path_not_found       = 9
+      disk_write_protect   = 10
+      drive_not_ready      = 11
+      not_supported_by_gui = 12
+      OTHERS               = 13.
+  IF sy-subrc EQ 0.
+  ELSE.
+    p_subrc = sy-subrc.
+    EXIT.
+  ENDIF.
+
+  PERFORM f_check_file_exists USING lv_target CHANGING p_subrc.
+
+  IF p_delete EQ abap_true AND p_subrc IS INITIAL.
+    CALL METHOD cl_gui_frontend_services=>file_delete
+      EXPORTING
+        filename             = lv_source
+      CHANGING
+        rc                   = lv_rc
+      EXCEPTIONS
+        file_delete_failed   = 1
+        cntl_error           = 2
+        error_no_gui         = 3
+        file_not_found       = 4
+        access_denied        = 5
+        unknown_error        = 6
+        not_supported_by_gui = 7
+        wrong_parameter      = 8
+        OTHERS               = 9.
+
+    p_subrc = sy-subrc.
+  ENDIF.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form F_CURRENCY_AMNT
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*&      --> WA_ITEMS_CURR
+*&---------------------------------------------------------------------*
+FORM f_currency_amnt  USING p_tipo p_curr.
+  DATA: lv_amt_doccur  TYPE c LENGTH 20,
+        lv_amt_doccur2 TYPE c LENGTH 20.
+
+  MOVE: lv_itemno_acc TO it_currencyamount-itemno_acc,
+        p_curr  TO it_currencyamount-currency.
+
+*  CONCATENATE wa_items-hslxx(12)  wa_items-hslxx+12(2) INTO lv_amt_doccur SEPARATED BY '.'.
+  IF lv_blart EQ c_zr.
+    MOVE '001' TO lv_amt_doccur.
+  ELSE.
+    OVERLAY wa_items-hslxx WITH '000000000000000000'.
+    OVERLAY wa_items-hslxx2 WITH '000000000000000000'.
+    MOVE wa_items-hslxx TO lv_amt_doccur.
+    MOVE wa_items-hslxx2 TO lv_amt_doccur2.
+  ENDIF.
+
+  IF p_tipo EQ 'D'.
+    MOVE lv_amt_doccur TO: it_currencyamount-amt_doccur,
+                           it_currencyamount-amt_doccur_long.
+    CLEAR it_currencyamount-exch_rate.
+  ELSEIF p_tipo = 'L'.
+    MOVE lv_amt_doccur2 TO: it_currencyamount-amt_doccur,
+                           it_currencyamount-amt_doccur_long.
+    it_currencyamount-curr_type       = '10'.
+    it_currencyamount-currency        = p_curr.
+    CLEAR it_currencyamount-exch_rate.
+  ENDIF.
+
+  IF wa_items-debitcr = 'H'.
+    MULTIPLY: it_currencyamount-amt_doccur BY -1,
+              it_currencyamount-amt_doccur_long BY -1.
+  ENDIF.
+
+  IF <wa_master>-xnegp = abap_true.
+    MULTIPLY: it_currencyamount-amt_doccur BY -1,
+              it_currencyamount-amt_doccur_long BY -1.
+  ENDIF.
+
+*
+*  READ TABLE it_tcurx INTO wa_tcurx WITH KEY currkey = p_curr.
+*  " Si la moneda no esta en la tabla TCURX, es que tiene dos decimales.
+*  IF sy-subrc  NE 0 OR wa_tcurx IS INITIAL.
+*    it_currencyamount-amt_doccur      = it_currencyamount-amt_doccur / 100.
+*    it_currencyamount-amt_doccur_long = it_currencyamount-amt_doccur_long / 100.
+*
+*  ELSE. " Si la moneda esta en la tabla TCURX, es que tiene decimales distintos de 2.
+*    CASE wa_tcurx-currdec.
+*      WHEN 1.
+*        it_currencyamount-amt_doccur      = it_currencyamount-amt_doccur / 10.
+*        it_currencyamount-amt_doccur_long = it_currencyamount-amt_doccur_long / 10.
+*
+*      WHEN 3.
+*        it_currencyamount-amt_doccur      = it_currencyamount-amt_doccur / 1000.
+*        it_currencyamount-amt_doccur_long = it_currencyamount-amt_doccur_long / 1000.
+*
+*      WHEN 4.
+*        it_currencyamount-amt_doccur      = it_currencyamount-amt_doccur / 10000.
+*        it_currencyamount-amt_doccur_long = it_currencyamount-amt_doccur_long / 10000.
+*
+*      WHEN 5.
+*        it_currencyamount-amt_doccur      = it_currencyamount-amt_doccur / 100000.
+*        it_currencyamount-amt_doccur_long = it_currencyamount-amt_doccur_long / 100000.
+*
+*    ENDCASE.
+*
+*  ENDIF.
+
+  APPEND it_currencyamount.
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form f_get_bp
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_get_bp USING p_taxnum TYPE char16 CHANGING p_vendor_no	TYPE jv_part.
+
+  "Seleccionamos partners con este taxnum
+  SELECT partner, taxtype, taxnum, taxnumxl
+    INTO TABLE @DATA(lt_dfkkbptaxnum)
+    FROM dfkkbptaxnum
+    WHERE taxnum = @p_taxnum.
+
+  IF lt_dfkkbptaxnum[] IS NOT INITIAL.
+
+    "Recuperamos todos los registros de la BUT000
+    SELECT partner, xblck
+      INTO TABLE @DATA(lt_but000)
+      FROM but000
+      FOR ALL ENTRIES IN @lt_dfkkbptaxnum
+      WHERE partner = @lt_dfkkbptaxnum-partner.
+
+    IF lt_but000[] IS NOT INITIAL.
+
+      "Recuperamos el primer parnet no bloqueado
+      READ TABLE lt_but000 ASSIGNING FIELD-SYMBOL(<fs_but000>) WITH KEY xblck = abap_false.
+      IF sy-subrc = 0.
+        p_vendor_no = <fs_but000>-partner.
+      ENDIF.
+
+    ENDIF.
+
+  ENDIF.
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form f_check_part
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM f_check_part CHANGING p_error.
+  IF NOT p_part BETWEEN 1 AND lc_reg_max.
+    MESSAGE 'Cantidad de registros por asiento debe estar entre 1 y 998.' TYPE 'I'.
+    p_error = abap_true.
+  ENDIF.
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form f_check_len
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*&      --> LV_IMP_CERO
+*&      <-- LV_LEN_ERROR
+*&---------------------------------------------------------------------*
+FORM f_check_len  USING    p_imp_cero
+                  CHANGING p_len_error.
+  DATA lv_imp TYPE maxbt.
+  lv_imp = p_imp_cero.
+  DATA(lv_imp_char) = CONV string( lv_imp ).
+
+  REPLACE ALL OCCURRENCES OF '.' IN lv_imp_char WITH '' IN CHARACTER MODE.
+  REPLACE ALL OCCURRENCES OF '-' IN lv_imp_char WITH '' IN CHARACTER MODE.
+  CONDENSE lv_imp_char.
+  IF strlen( lv_imp_char ) > 13.
+    p_len_error = abap_true.
+  ELSE.
+    p_len_error = abap_false.
+  ENDIF.
+ENDFORM.
+
+****************************************************************************************************************************************
+****************************************************************************************************************************************
+****************************************************************************************************************************************
 ZMFIR_SALDOS_CTAS_MAYV
 ZMFIR_SALDOS_CTAS_MAYV_DATA
 ZMFIR_SALDOS_CTAS_MAYV_FORM
