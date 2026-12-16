@@ -1,11 +1,3 @@
-*----------------------------------------------------------------------*
-* En FORM get_exit_titles:
-*----------------------------------------------------------------------*
-*  exits-name  = 'U900'.
-*  exits-param = c_exit_param_none.
-*  exits-title = 'S009 - Segmento traspasos 553009'.
-*  APPEND exits.
-
 *---------------------------------------------------------------------*
 *       FORM U900
 *---------------------------------------------------------------------*
@@ -15,11 +7,23 @@
 *---------------------------------------------------------------------*
 FORM u900.
 
+  TYPES: BEGIN OF ty_t8a30,
+           konto_von TYPE fagl_t8a30-konto_von,
+           konto_bis TYPE fagl_t8a30-konto_bis,
+           prctr     TYPE fagl_t8a30-prctr,
+           kokrs     TYPE fagl_t8a30-kokrs,
+         END OF ty_t8a30.
+
   CONSTANTS lc_traspaso TYPE hkont VALUE '0000553009'.
 
-  DATA: lv_segment TYPE fb_segment,
+  STATICS: st_t8a30 TYPE STANDARD TABLE OF ty_t8a30,
+           sv_bukrs TYPE bukrs.
+
+  DATA: ls_t8a30   TYPE ty_t8a30,
+        lv_segment TYPE fb_segment,
         lv_prctr   TYPE prctr,
-        lv_kokrs   TYPE kokrs.
+        lv_kokrs   TYPE kokrs,
+        lv_hkont   TYPE hkont.
 
   FIELD-SYMBOLS: <lt_xbseg> TYPE STANDARD TABLE,
                  <ls_xbseg> TYPE any,
@@ -28,20 +32,32 @@ FORM u900.
   ASSIGN ('(SAPMF05A)XBSEG[]') TO <lt_xbseg>.
   CHECK sy-subrc = 0.
 
+* Lectura única de FAGL3KEH por sociedad
+  IF sv_bukrs <> bkpf-bukrs.
+    SELECT konto_von, konto_bis, prctr, kokrs
+      FROM fagl_t8a30
+      WHERE bukrs = @bkpf-bukrs
+      INTO TABLE @st_t8a30.
+    sv_bukrs = bkpf-bukrs.
+  ENDIF.
+  CHECK st_t8a30 IS NOT INITIAL.
+
 * Buscar la línea de tesorería del documento
   LOOP AT <lt_xbseg> ASSIGNING <ls_xbseg>.
 
     ASSIGN COMPONENT 'HKONT' OF STRUCTURE <ls_xbseg> TO <lv_value>.
     CHECK sy-subrc = 0 AND <lv_value> <> lc_traspaso.
+    lv_hkont = <lv_value>.
 
-*   CeBe por defecto de la cuenta en FAGL3KEH
-*   !!! Verificar nombres de campo de FAGL_3KEH en SE11
+*   CeBe por defecto de la cuenta (rango desde/hasta)
     CLEAR lv_prctr.
-    SELECT prctr FROM fagl_3keh
-      INTO @lv_prctr
-      UP TO 1 ROWS
-      WHERE hkont = @<lv_value>.
-    ENDSELECT.
+    LOOP AT st_t8a30 INTO ls_t8a30
+         WHERE konto_von <= lv_hkont
+           AND konto_bis >= lv_hkont.
+      lv_prctr = ls_t8a30-prctr.
+      lv_kokrs = ls_t8a30-kokrs.
+      EXIT.
+    ENDLOOP.
     CHECK lv_prctr IS NOT INITIAL.   " No es cuenta de tesorería
 
 *   Segmento ya derivado en la línea de tesorería
@@ -52,22 +68,13 @@ FORM u900.
     ENDIF.
 
 *   Si no, segmento desde el maestro del CeBe
-    CALL FUNCTION 'RK_KOKRS_FIND'
-      EXPORTING
-        bukrs  = bkpf-bukrs
-      IMPORTING
-        kokrs  = lv_kokrs
-      EXCEPTIONS
-        OTHERS = 1.
-    CHECK sy-subrc = 0.
-
     SELECT segment FROM cepc
-      INTO @lv_segment
-      UP TO 1 ROWS
       WHERE prctr = @lv_prctr
         AND kokrs = @lv_kokrs
         AND datbi >= @bkpf-budat
-        AND datab <= @bkpf-budat.
+        AND datab <= @bkpf-budat
+      INTO @lv_segment
+      UP TO 1 ROWS.
     ENDSELECT.
     EXIT.
 
