@@ -1,0 +1,3756 @@
+zfi_it_bte_00001120
+FUNCTION zfi_bte_00001120_mex.
+*"----------------------------------------------------------------------
+*"*"Interfase local
+*"  IMPORTING
+*"     VALUE(I_BKDF) TYPE  BKDF OPTIONAL
+*"  TABLES
+*"      T_BKPF STRUCTURE  BKPF
+*"      T_BSEG STRUCTURE  BSEG
+*"      T_BKPFSUB STRUCTURE  BKPF_SUBST
+*"      T_BSEGSUB STRUCTURE  BSEG_SUBST
+*"      T_BSEC STRUCTURE  BSEC OPTIONAL
+*"  CHANGING
+*"     REFERENCE(I_BKDFSUB) TYPE  BKDF_SUBST OPTIONAL
+*"----------------------------------------------------------------------
+
+  TYPES:
+    BEGIN OF typ_acum_base,"Acumulado Base Imponible
+      lifnr LIKE regup-lifnr,
+      monat LIKE bkpf-monat,
+      hwbas LIKE bseg-hwbas,
+      fwbas LIKE bseg-fwbas,
+    END OF typ_acum_base,
+
+    BEGIN OF typ_acum_base_doc,"Acumulado Base Imponible Proveedor/Ejer/Perio/Documento
+      lifnr LIKE regup-lifnr,
+      gjahr LIKE bseg-gjahr,
+      monat LIKE bkpf-monat,
+      belnr LIKE bseg-belnr,
+      hwbas LIKE bseg-hwbas,
+      fwbas LIKE bseg-fwbas,
+    END OF typ_acum_base_doc,
+
+    BEGIN OF typ_bseg,
+      bukrs TYPE bseg-bukrs,
+      belnr TYPE bseg-belnr,
+      gjahr TYPE bseg-gjahr,
+      buzei TYPE bseg-buzei,
+      hwbas TYPE bseg-hwbas,
+      fwbas TYPE bseg-fwbas,
+*Inicio Modificacion 08/11/2016 Deloitte
+      lifnr TYPE bseg-lifnr,
+*Fin Modificacion 08/11/2016 Deloitte
+*Inicio Mod. 30.12.2021 Deloitte
+      zschl TYPE bseg-zlsch,
+*Fin Mod. 30.12.2021 Deloitte
+    END OF typ_bseg.
+*Fin Modificacion 05.10.2016 Deloitte
+
+  DATA: ls_bsik    TYPE bsik,
+        ls_bkpf    TYPE bkpf,
+******        lv_zzc13   TYPE bseg-zzc13,
+        lv_pernr   TYPE bseg-pernr,
+        lv_index   TYPE sy-tabix,
+        lv_lifnr   TYPE bseg-lifnr,
+        lv_wrbtr   TYPE bseg-wrbtr,
+        ls_bseg    TYPE bseg,
+        lt_ctes    TYPE TABLE OF zctes,
+        ls_ctes    TYPE zctes,
+        r_blart    TYPE RANGE OF bkpf-blart,
+        r_via      TYPE RANGE OF bseg-zlsch,
+        lr_blart   LIKE LINE OF r_blart,
+        lr_via     LIKE LINE OF r_via,
+        lv_hkont   TYPE bseg-hkont,
+        lt_int_t01 TYPE TABLE OF zage_int_t01,
+        ls_int_t01 TYPE zage_int_t01.
+
+
+
+
+  CONSTANTS: lc_molga TYPE zage_int_t01-molga VALUE '32',
+             lc_opera TYPE zage_int_t01-zoperacion VALUE '0016',
+             lc_i     TYPE char1 VALUE 'I',
+             lc_eq    TYPE char2 VALUE 'EQ'.
+
+* *** INICIO MODIFICACIÓN - Deloitte 31.03.2016 ***
+* Constantes
+  CONSTANTS:
+    lc_pag_aut   TYPE blart      VALUE 'ZP',
+    lc_wt_withcd TYPE wt_withcd  VALUE 'I1',
+    lc_bukrs_py  TYPE bukrs      VALUE '0233',
+    lc_cprog     TYPE sycprog    VALUE 'SAPF110S',
+    lc_name      TYPE rvari_vnam VALUE 'Z_FI_AP_BTE00001830',
+    lc_type      TYPE rsscr_kind VALUE 'P',
+    lc_dash      VALUE '-',
+*Inicio Modificacion 05.10.2016 Deloitte
+    lc_impuesto  TYPE bseg-buzid VALUE 'T',
+*Fin Modificacion 05.10.2016 Deloitte
+*Inicio Modificacion ticket 1000072592 LMRAUL9 30/12/2021
+    lc_0117      TYPE bukrs      VALUE '0117',
+    lc_ar        TYPE land1      VALUE 'AR'.
+*Fin Modificacion ticket 1000072592 LMRAUL9 30/12/2021
+
+
+  DATA:
+*   Variables
+    l_count       TYPE i,
+*Inicio Modificacion 05.10.2016 Deloitte
+*    l_dmbtr        TYPE dmbtr,
+*    l_wrbtr        TYPE wrbtr,
+    lv_hwbas      TYPE bseg-hwbas,
+    lv_fwbas      TYPE bseg-fwbas,
+    lv_dmbtr_f110 TYPE dmbtr,
+    lv_wrbtr_f110 TYPE wrbtr,
+*Fin Modificacion 05.10.2016 Deloitte
+    l_top_amnt_c  TYPE tvarv_val,
+    l_top_amnt    TYPE dmbtr,
+    l_laufd       TYPE laufd,
+    l_laufi	      TYPE laufi,
+*   Estructuras
+    ls_bkpfsub    TYPE bkpf_subst,
+    ls_regup      TYPE regup,
+*Inicio Modificacion 05.10.2016 Deloitte
+*    ls_zfi80     TYPE zfi80,
+*****    ls_zfi85      TYPE zfi85,
+    ls_zmfit85    TYPE zmfit85,
+*Fin Modificacion 05.10.2016 Deloitte
+    ls_lfbw       TYPE lfbw,
+    ls_with_item  TYPE with_item,
+    ls_zmfit84    TYPE zmfit84,
+*   Tablas
+    lt_key_regup  TYPE TABLE OF string,
+    lt_regup      TYPE TABLE OF regup,
+*Inicio Modificacion 05.10.2016 Deloitte
+*    lt_zfi80        TYPE TABLE OF zfi80,
+    lt_zmfit85    TYPE TABLE OF zmfit85,
+*Fin Modificacion 05.10.2016 Deloitte
+    lt_lfbw       TYPE TABLE OF lfbw,
+    lt_with_item  TYPE TABLE OF with_item,
+    lt_zmfit84    TYPE TABLE OF zmfit84,
+    ls_with_itemx TYPE with_itemx.  " Añadido por  JLM- 09/05/2016 para recuperar datos de retenciones del documento actual.
+
+*Inicio Modificacion 05.10.2016 Deloitte
+** MOD 0001 - BEGIN INS.
+*  DATA: lt_cum_amount TYPE TABLE OF t_cum_amount,
+*        ls_cum_amount LIKE LINE OF lt_cum_amount.
+** MOD 0001 - END INS.
+  DATA: lt_acum_base     TYPE TABLE OF typ_acum_base,
+        ls_acum_base     TYPE typ_acum_base,
+        lt_acum_base_doc TYPE TABLE OF typ_acum_base_doc,
+        ls_acum_base_doc TYPE typ_acum_base_doc,
+        lt_bseg          TYPE TABLE OF typ_bseg,
+        wa_bseg          TYPE typ_bseg,
+*Fin Modificacion 05.10.2016 Deloitte
+* *** FIN MODIFICACIÓN - Deloitte 31.03.2016 ***
+*Inicio Modificacion 08/11/2016 Deloitte
+        lt_bseg_aux      TYPE TABLE OF typ_bseg,
+        wa_bseg_aux      TYPE typ_bseg.
+*Inicio Modificacion 08/11/2016 Deloitte
+
+
+* JAMARI2 Incidencia: 1000031500 - Actual parametros en document  17.02.2016 12:51:32 - INI
+  DATA: lv_sgtxt        TYPE bseg-sgtxt.
+* JAMARI2 Incidencia: 1000031500 - Actual parametros en document  17.02.2016 12:51:32 - FIN
+
+* Inicio modificación GCC 28-02-2017 (añadida parte informar cartera de inversión AF)
+  DATA: l_zz0004_o TYPE aufk-zz0004_o,
+*        wa_anla  LIKE anla,
+*        wa_anlz  LIKE anlz ,
+*        wa_aufk  LIKE aufk ,
+*        wa_aufkv  TYPE aufkv,
+*        wa_bseg  LIKE bseg ,
+*        sy_tabix LIKE sy-tabix,
+*        ls_xbseg TYPE  bseg,
+*        last_buzei     LIKE bseg-buzei,
+*        lt_fields    TYPE STANDARD TABLE OF ddfldnam WITH HEADER LINE,
+*        lt_return    TYPE STANDARD TABLE OF bapiret2,
+        l_bseg    LIKE bseg,
+*        l_bseg2   LIKE bseg,
+        lv_tabix  TYPE sy-tabix.
+
+* Inicio modificación ABELLOT 08/02/2018 guardar información de pagos en tabla para certificado argentina
+  DATA: lv_land1            TYPE land1,
+        ls_zmfit_cert_arg_h TYPE zmfit_cert_arg_h.
+* Fin modificación ABELLOT 08/02/2018 guardar información de pagos en tabla para certificado argentina
+
+  FIELD-SYMBOLS: <fs_bseg> TYPE bseg_subst.
+
+* Ini LCa - 5000012519: error contabilización sociedad0028
+  DATA wa_gsber TYPE bseg.
+*  IF sy-uname EQ 'LMRAUL9'.
+*  WHILE 1 = 1.
+*
+*    ENDWHILE.
+*    ENDIF.
+
+*INI MOD CCMIGU5 - Deloitte - 14/08/2026 - 1000035641 problema retención Argentina
+  TYPES:BEGIN OF typ_tvarvc,
+          sign TYPE tvarvc-sign,
+          opti TYPE tvarvc-opti,
+          low  TYPE tvarvc-low,
+          high TYPE tvarvc-high,
+        END OF typ_tvarvc.
+
+  CONSTANTS: c_f110 TYPE string VALUE 'SAPF110S',
+             c_7    TYPE bseg-zlsch VALUE '7'.
+
+  FIELD-SYMBOLS: <fs_detraccion> LIKE LINE OF t_bseg,
+                 <lt_with_item>  TYPE ANY TABLE,
+                 <ls_with_buf>   TYPE with_itemx.
+
+  DATA: ls_bseg_aux  TYPE bseg,
+        ls_bkpf_aux  TYPE bkpf,
+        lv_dmbtr     TYPE bseg-dmbtr,
+        lv_pswbt     TYPE bseg-pswbt,
+        lv_dmbe2     TYPE bseg-dmbe2,
+        ls_bseg_aux1 TYPE bseg.
+
+  DATA: lt_tvarvc TYPE TABLE OF typ_tvarvc,
+        ls_tvarvc TYPE typ_tvarvc.
+
+  RANGES: rt_bukrs FOR bseg-bukrs.
+
+  DATA: wa_bukrs LIKE LINE OF rt_bukrs,
+        lv_ok    TYPE boolean,
+        lv_buzei TYPE bseg-buzei.
+
+  SELECT SINGLE land1
+    FROM t001
+    INTO lv_land1
+    WHERE bukrs = t_bkpf-bukrs.
+
+  IF lv_land1 = 'AR' AND sy-cprog EQ c_f110 .
+
+    READ TABLE t_bseg
+    INTO ls_bseg
+    WITH KEY zlsch = c_7.
+
+    IF sy-subrc EQ 0.
+
+
+      LOOP AT t_bseg ASSIGNING <fs_detraccion> WHERE zlsch = c_7.
+
+        ASSIGN ('(SAPLFWTG)X_WITH_ITEM[]') TO <lt_with_item>.
+
+        IF sy-subrc EQ 0.
+          CLEAR: lv_buzei.
+
+          lv_buzei = <fs_detraccion>-buzei. "qsznr+3(3).
+
+          IF <lt_with_item> IS NOT INITIAL.
+
+            LOOP AT <lt_with_item> ASSIGNING <ls_with_buf>.
+              IF <ls_with_buf>-buzei = lv_buzei.
+                CLEAR: <ls_with_buf>-wt_qsshh,
+                       <ls_with_buf>-wt_qsshb.
+              ENDIF.
+            ENDLOOP.
+
+          ENDIF.
+        ENDIF.
+
+      ENDLOOP.
+
+    ENDIF.
+
+  ENDIF.
+*FIN MOD CCMIGU5 - Deloitte - 14/08/2026 - 1000035641 problema retención Argentina
+
+  IF t_bkpf-bukrs = '0028'.
+    CALL FUNCTION 'FI_SUBSTITUTION_DOC'
+      TABLES
+        io_xbseg = t_bseg
+        io_xbkpf = t_bkpf.
+
+    LOOP AT t_bsegsub ASSIGNING <fs_bseg>.
+      IF <fs_bseg>-gsber IS INITIAL.
+        READ TABLE t_bseg INTO wa_gsber WITH KEY hkont = <fs_bseg>-hkont.
+        IF sy-subrc EQ 0.
+          <fs_bseg>-gsber = wa_gsber-gsber.
+        ENDIF.
+      ENDIF.
+    ENDLOOP.
+  ENDIF.
+* Fin LCa - 5000012519: error contabilización sociedad0028
+
+*Begin of modification MOD 0002 26.06.2017 - SII
+  "Llamamos al módulo de funciones que tendrá la lógica necesaria
+  " para la BTE de ISH. Que modificará la cuenta contable en función
+  " de la aseguradora de la facturación.
+  CALL FUNCTION 'ZISH_BTE_00001120_SII'
+    EXPORTING
+      i_bkdf    = i_bkdf
+    TABLES
+      t_bkpf    = t_bkpf[]
+      t_bseg    = t_bseg[]
+      t_bkpfsub = t_bkpfsub[]
+      t_bsegsub = t_bsegsub[]
+      t_bsec    = t_bsec[]
+    CHANGING
+      i_bkdfsub = i_bkdfsub.
+
+*End of modification MOD 0002 26.06.2017 - SII
+
+  IF ( t_bkpf-bukrs = '0117' OR t_bkpf-bukrs = '0121' OR t_bkpf-bukrs = '0125'   OR
+       t_bkpf-bukrs = '0129' OR t_bkpf-bukrs = '0431' OR t_bkpf-bukrs = 'F002' ) AND
+     ( t_bkpf-blart = 'ZP' OR t_bkpf-blart = 'ZV' ).
+
+    CALL FUNCTION 'ZFI_ACUMULADO_CABA'
+      TABLES
+        t_bkpf = t_bkpf
+        t_bseg = t_bseg.
+
+  ENDIF.
+
+  "Modificación del campo cobertura para Ecuador
+  IF t_bkpf-blart = 'AF' AND t_bkpf-bukrs = '0469'.
+    LOOP AT t_bsegsub ASSIGNING <fs_bseg> WHERE zz0001(5) = space.
+      <fs_bseg>-ZZ0001(5) = 'GENNL'.
+    ENDLOOP.
+  ENDIF.
+
+  IF t_bkpf-blart = 'AF' AND
+   (   t_bkpf-bukrs = '0003' OR t_bkpf-bukrs = '0422' OR t_bkpf-bukrs = '0423' OR t_bkpf-bukrs = '0467'
+    OR t_bkpf-bukrs = 'A365' OR t_bkpf-bukrs = '0002' OR t_bkpf-bukrs = '0421' OR t_bkpf-bukrs = '0523' ).
+    LOOP AT t_bseg INTO l_bseg WHERE aufnr NE ' '.
+      lv_tabix = sy-tabix.
+*      IF l_bseg-hkont+0(2) EQ '68'.
+      SELECT SINGLE zz0004_o
+        FROM aufk
+        INTO l_zz0004_o
+        WHERE aufnr = l_bseg-aufnr.
+      READ TABLE t_bsegsub INDEX lv_tabix.
+      IF sy-subrc = 0.
+        t_bsegsub-zz0004  = l_zz0004_o.
+        MODIFY t_bsegsub INDEX lv_tabix.
+      ENDIF.
+*      ENDIF.
+    ENDLOOP.
+*    LOOP AT t_bseg INTO l_bseg WHERE aufnr EQ ' '.
+*      lv_tabix = sy-tabix.
+*      SELECT SINGLE * FROM anlz
+*            INTO wa_anlz
+*            WHERE bukrs EQ t_bkpf-bukrs AND
+*                  anln1 EQ l_bseg-anln1 AND
+*                  anln2 EQ l_bseg-anln2 AND
+*                  bdatu >= t_bkpf-budat AND
+*                  adatu <= t_bkpf-budat.
+*      "Seleccionamos el maestro del activo para obtener asi la cartera de inversión (ORD44)
+*      SELECT SINGLE * FROM anla
+*        INTO wa_anla
+*        WHERE bukrs EQ t_bkpf-bukrs   AND
+*              anln1 EQ l_bseg-anln1 AND
+*              anln2 EQ l_bseg-anln2.
+*      IF sy-subrc EQ 0 AND wa_anlz-caufn IS NOT INITIAL.
+*        "Una vez seleccionada la orden (EAUFN) que tienen y la cartera que tiene ese activo se comprueba la coherncia con la
+*        "tabla aufk,
+*        lv_tabix = lv_tabix - 1.
+*        READ TABLE t_bsegsub WITH KEY tabix = lv_tabix.
+*        IF sy-subrc = 0.
+**          t_bsegsub-aufnr  = wa_anlz-caufn.
+*          t_bsegsub-zzc04  = wa_anla-ord44.
+*          MODIFY t_bsegsub INDEX lv_tabix.
+*        ENDIF.
+*        SELECT SINGLE * FROM aufk
+*              INTO wa_aufk
+*              WHERE aufnr = wa_anlz-caufn .
+*        CALL FUNCTION 'K_ORDER_READ'
+*          EXPORTING
+*            aufnr     = wa_anlz-caufn
+*          IMPORTING
+*            i_aufkv   = wa_aufkv
+*          EXCEPTIONS
+*            not_found = 1
+*            OTHERS    = 2.
+*        IF sy-subrc EQ 0.
+*          "Solo actualizamos el maestro si la cartera de inversión a cambiado
+*          IF wa_aufkv-zzc04_o NE wa_anla-ord44.
+*            CLEAR lt_fields.
+*            lt_fields = 'ZZC04_O'.
+*            APPEND lt_fields.
+*            wa_aufkv-zzc04_o = wa_anla-ord44.
+*            "Se Actualiza el maestro con la cartera de inversión
+*            CALL FUNCTION 'KAUF_ORDER_CHANGE_BAPIFIELDS'
+*              EXPORTING
+*                i_order          = wa_aufkv-aufnr
+*                i_aufk_new       = wa_aufkv
+*                i_flag_testrun   = space
+*                i_flag_save      = 'X'
+*              TABLES
+*                fields_to_change = lt_fields
+*                return           = lt_return
+*              EXCEPTIONS
+*                read_error       = 1
+*                write_error      = 2
+*                OTHERS           = 3.
+*          ENDIF.
+*        ENDIF.
+*      ENDIF.
+*    ENDLOOP.
+  ENDIF.
+* Fin modificación GCC 28-02-2017 (añadida parte informar cartera de inversión AF)
+
+  READ TABLE t_bkpf INTO ls_bkpf INDEX 1.
+  IF sy-subrc <> 0.
+    RETURN.
+  ENDIF.
+**********************************************************************
+
+***********************************************************************
+************* BEGIN - JMARCOS5 - 27.12.2018 -     IFRS16 **************
+***********************************************************************
+*
+*  DATA: lt_bkpf_t    TYPE bkpf_t,
+*        lt_bseg_t    TYPE bseg_t,
+*        lt_bkpfsub_t TYPE bkpf_subst_t,
+*        lt_bsegsub_t TYPE bseg_subst_t,
+*        lt_bsec_t    TYPE bsec_t.
+*
+*  REFRESH: lt_bkpf_t,
+*           lt_bseg_t,
+*           lt_bkpfsub_t,
+*           lt_bsegsub_t,
+*
+*           lt_bsec_t.
+*
+*  lt_bkpf_t[]    = t_bkpf[].
+*  lt_bseg_t[]    = t_bseg[].
+*  lt_bkpfsub_t[] = t_bkpfsub[].
+*  lt_bsegsub_t[] = t_bsegsub[].
+*  lt_bsec_t[]    = t_bsec[].
+*
+**  CALL METHOD zcl_fi_ifrs_changes=>acc_document_ifrs16_subst
+**    EXPORTING
+**      i_bkdf     = i_bkdf
+**    CHANGING
+**      et_bkpf    = lt_bkpf_t
+**      et_bseg    = lt_bseg_t
+**      et_bkpfsub = lt_bkpfsub_t
+**      et_bsegsub = lt_bsegsub_t
+**      et_bsec    = lt_bsec_t
+**      e_bkdfsub  = i_bkdfsub.
+*
+*
+*  REFRESH:  t_bkpf,
+*            t_bseg,
+*            t_bkpfsub,
+*            t_bsegsub,
+*            t_bsec.
+*
+*  t_bkpf[]    = lt_bkpf_t[].
+*  t_bseg[]    = lt_bseg_t[].
+*  t_bkpfsub[] = lt_bkpfsub_t[].
+*  t_bsegsub[] = lt_bsegsub_t[].
+*  t_bsec[]    = lt_bsec_t[].
+
+***********************************************************************
+************** END - JMARCOS5 - 27.12.2018 -       IFRS16 ***************
+***********************************************************************
+
+* *** INICIO MODIFICACIÓN - Deloitte 31.03.2016 ***
+* Obtiene importe límite de la tabla constantes
+  SELECT SINGLE low
+    FROM tvarvc
+    INTO l_top_amnt_c
+    WHERE name = lc_name AND
+          type = lc_type.
+  l_top_amnt = l_top_amnt_c.
+
+* Obtiene la fecha y el identificador del pago
+  READ TABLE t_bkpfsub
+    INTO ls_bkpfsub
+    INDEX 1.
+  SPLIT ls_bkpfsub-bktxt
+    AT lc_dash
+    INTO TABLE lt_key_regup.
+  READ TABLE lt_key_regup
+    INTO l_laufd
+    INDEX 1.
+  READ TABLE lt_key_regup
+    INTO l_laufi
+    INDEX 2.
+
+* Inicio modificación ABELLOT 08/02/2018 guardar información de pagos en tabla para certificado argentina
+*  Únicamente se guardará el pago si pertenece a una Sociedad Argentina
+  IF ls_bkpf-blart = 'ZP'.
+    SELECT SINGLE land1
+      FROM t001
+      INTO lv_land1
+      WHERE bukrs = ls_bkpf-bukrs.
+
+    IF sy-subrc EQ 0 AND lv_land1 = 'AR' AND l_laufd IS NOT INITIAL AND l_laufi IS NOT INITIAL.
+      ls_zmfit_cert_arg_h-mandt = sy-mandt.
+      ls_zmfit_cert_arg_h-laufd = l_laufd.
+      ls_zmfit_cert_arg_h-laufi = l_laufi.
+      ls_zmfit_cert_arg_h-proceso = '01'.
+      INSERT INTO zmfit_cert_arg_h VALUES ls_zmfit_cert_arg_h .
+    ENDIF.
+  ENDIF.
+* Fin modificación ABELLOT 08/02/2018 guardar información de pagos en tabla para certificado argentina
+
+* Comprueba que la sociedad es de Paraguay, que el
+* documento no se está anulando y que se trata de una factura
+  IF ls_bkpf-bukrs = lc_bukrs_py AND ls_bkpf-belnr IS INITIAL AND
+     ls_bkpf-blart = lc_pag_aut.
+
+*   Obtiene los datos de la BBDD
+*   Comprueba si ya se ha ejecutado la propuesta
+    SELECT COUNT(*)
+      FROM reguh
+      INTO l_count
+      WHERE laufd = l_laufd       AND
+            laufi = l_laufi       AND
+            zbukr = lc_bukrs_py.
+*   Comprueba que existe el registro en la REGUH
+*   Cuando no existe se trata de la propuesta y no hay
+*   que realizar el cálculo
+    IF l_count > 0.
+*     Obtiene los registros de la REGUP correspondientes del pago
+      SELECT *
+        FROM regup
+        INTO TABLE lt_regup
+        WHERE laufd =  l_laufd       AND
+              laufi =  l_laufi       AND
+              xvorl =  abap_true     AND
+              bukrs =  ls_bkpf-bukrs AND
+              gjahr =  ls_bkpf-gjahr AND
+              vblnr <> ''.
+*Inicio Modificacion 05.10.2016 Deloitte
+** MOD 0001 - BEGIN INS.
+*      " Se obtiene el importe total de todas las facturas por proveedor y mes:
+*      REFRESH lt_cum_amount.
+*      LOOP AT lt_regup INTO ls_regup.
+*        CLEAR ls_cum_amount.
+*        ls_cum_amount-lifnr = ls_regup-lifnr.
+*        ls_cum_amount-monat = ls_bkpf-monat.
+*        ls_cum_amount-dmbtr = ls_regup-dmbtr * 100. " Por no tener decimales
+*        ls_cum_amount-wrbtr = ls_regup-wrbtr * 100. " Por no tener decimales
+*
+*        COLLECT ls_cum_amount INTO lt_cum_amount.
+*      ENDLOOP.
+** MOD 0001 - END INS.
+*
+**     Obtiene los registros de la ZFI80 correspondientes a la REGUP
+*      SELECT *
+*        FROM zfi80
+*        INTO TABLE lt_zfi80
+*        FOR ALL ENTRIES IN lt_regup
+*        WHERE lifnr = lt_regup-lifnr AND
+*              bukrs = lt_regup-bukrs AND
+**              belnr = lt_regup-belnr AND
+*              gjahr = ls_bkpf-gjahr  AND
+*              monat = ls_bkpf-monat.
+      CHECK sy-subrc EQ 0."Si recuperó datos de la regup que continue con la busqueda.
+
+      SELECT bukrs belnr gjahr buzei hwbas fwbas lifnr
+      FROM bseg
+      INTO TABLE lt_bseg
+      FOR ALL ENTRIES IN lt_regup
+      WHERE bukrs = lt_regup-bukrs AND
+            belnr = lt_regup-belnr AND
+            gjahr = lt_regup-gjahr AND
+            buzid = lc_impuesto.
+      IF sy-subrc EQ 0.
+*Inicio Modificacion 08/11/2016 Deloitte
+*        READ TABLE lt_regup INTO ls_regup INDEX 1.
+        SELECT bukrs belnr gjahr buzei hwbas fwbas lifnr
+        FROM bseg
+        INTO TABLE lt_bseg_aux
+        FOR ALL ENTRIES IN lt_regup
+        WHERE bukrs = lt_regup-bukrs AND
+              belnr = lt_regup-belnr AND
+              gjahr = lt_regup-gjahr AND
+              koart = 'K'.
+*Fin Modificacion 08/11/2016 Deloitte
+        LOOP AT lt_bseg INTO wa_bseg.
+          CLEAR ls_acum_base.
+*Inicio Modificacion 08/11/2016 Deloitte
+          CLEAR wa_bseg_aux.
+          READ TABLE lt_bseg_aux INTO wa_bseg_aux
+               WITH KEY bukrs = wa_bseg-bukrs
+                        belnr = wa_bseg-belnr
+                        gjahr = wa_bseg-gjahr.
+
+          READ TABLE t_bseg WITH KEY koart = 'K' lifnr = wa_bseg_aux-lifnr
+            TRANSPORTING NO FIELDS.
+          IF sy-subrc NE 0.
+            CONTINUE.
+          ENDIF.
+*          ls_acum_base-lifnr = ls_regup-lifnr.
+*Fin Modificacion 08/11/2016 Deloitte
+          ls_acum_base-lifnr = wa_bseg_aux-lifnr.
+          ls_acum_base-monat = ls_bkpf-monat.
+          ls_acum_base-hwbas = wa_bseg-hwbas * 100. " Por no tener decimales
+          ls_acum_base-fwbas = wa_bseg-fwbas * 100. " Por no tener decimales
+          COLLECT ls_acum_base INTO lt_acum_base.
+
+          CLEAR ls_acum_base_doc.
+*Inicio Modificacion 08/11/2016 Deloitte
+*          ls_acum_base_doc-lifnr = ls_regup-lifnr.
+          ls_acum_base_doc-lifnr = wa_bseg_aux-lifnr.
+*Fin Modificacion 08/11/2016 Deloitte
+          ls_acum_base_doc-monat = ls_bkpf-monat.
+          ls_acum_base_doc-gjahr = wa_bseg-gjahr.
+          ls_acum_base_doc-belnr = wa_bseg-belnr.
+          ls_acum_base_doc-hwbas = wa_bseg-hwbas * 100. " Por no tener decimales
+          ls_acum_base_doc-fwbas = wa_bseg-fwbas * 100. " Por no tener decimales
+          COLLECT ls_acum_base_doc INTO lt_acum_base_doc.
+        ENDLOOP.
+*Inicio Modificacion 13/10/2016 Deloitte
+        CLEAR: lv_dmbtr_f110, lv_wrbtr_f110.
+        LOOP AT lt_regup INTO ls_regup.
+*Inicio Modificacion 08/11/2016 Deloitte
+          READ TABLE t_bseg WITH KEY koart = 'K' lifnr = ls_regup-lifnr
+            TRANSPORTING NO FIELDS.
+          IF sy-subrc NE 0.
+            CONTINUE.
+          ENDIF.
+*Fin Modificacion 08/11/2016 Deloitte
+          lv_dmbtr_f110 = lv_dmbtr_f110 + ls_regup-dmbtr.
+          lv_wrbtr_f110 = lv_wrbtr_f110 + ls_regup-wrbtr.
+        ENDLOOP.
+*FIn Modificacion 13/10/2016 Deloitte
+      ENDIF.
+*     Obtiene los registros de la ZFI85 correspondientes a la REGUP
+      SELECT *
+        FROM zmfit85
+        INTO TABLE lt_zmfit85
+        FOR ALL ENTRIES IN lt_regup
+        WHERE lifnr = lt_regup-lifnr AND
+              bukrs = lt_regup-bukrs AND
+              gjahr = ls_bkpf-gjahr  AND
+              monat = ls_bkpf-monat.
+*Fin Modificacion 05.10.2016 Deloitte
+*     Obtiene los acreedores
+      SELECT *
+        FROM lfbw
+        INTO TABLE lt_lfbw
+        FOR ALL ENTRIES IN lt_regup
+        WHERE lifnr     = lt_regup-lifnr AND
+              bukrs     = lt_regup-bukrs AND
+              wt_withcd = lc_wt_withcd.
+*     Obtiene las retenciones
+      SELECT *
+        FROM with_item
+        INTO TABLE lt_with_item
+        FOR ALL ENTRIES IN lt_regup
+        WHERE bukrs     = lt_regup-bukrs AND
+              belnr     = lt_regup-belnr AND
+              gjahr     = lt_regup-gjahr AND
+              buzei     = lt_regup-buzei AND
+              wt_withcd = lc_wt_withcd.
+      IF sy-subrc = 0.
+*       Obtiene los datos de las propuestas para guardar
+*       las retenciones modificadas
+        SELECT *
+          FROM zmfit84
+          INTO TABLE lt_zmfit84
+          FOR ALL ENTRIES IN lt_regup
+          WHERE belnr = lt_regup-belnr AND
+                laufd = l_laufd        AND
+                laufi = l_laufi        AND
+                xvorl = abap_true      AND
+                bukrs = ls_bkpf-bukrs  AND
+                gjahr = ls_bkpf-gjahr.
+
+*       Procesa los datos
+        LOOP AT lt_regup INTO ls_regup.
+
+* MOD0001 - BEGIN INS.
+          " Se evita procesar facturas de la propuesta que no se corresponden con el pago que se está haciendo al proveedor actual.
+          READ TABLE t_bseg WITH KEY koart = 'K' lifnr = ls_regup-lifnr
+            TRANSPORTING NO FIELDS.
+
+          IF sy-subrc NE 0. " No es una factura del pago al proveedor actual.
+            CONTINUE.       " La saltamos.
+          ENDIF.
+* MOD0001 - END INS.
+
+          AT NEW lifnr.
+*         Acumula el importe de las facturas ya pagadas...
+*  Begin INS - JLM - 08/05/2016. "El cálculo del importe de las facturas ya pagadas para este proveedor en este ejercicio/periodo
+            " se debe calcular solo una vez por proveedor antes de procesar los pagos actuales.
+*Inicio Modificacion 05.10.2016 Deloitte
+*            CLEAR: l_dmbtr, l_wrbtr.
+** MOD 0001 - BEGIN INS.
+*            CLEAR ls_cum_amount. " Recuperamos el importe de todas las facturas de este proveedor para este periodo
+*            " contenidas en esta propuesta.
+*            READ TABLE lt_cum_amount WITH KEY lifnr = ls_regup-lifnr
+*                                              monat = ls_bkpf-monat
+*                                     INTO ls_cum_amount.
+*            l_dmbtr = ls_cum_amount-dmbtr.
+*            l_wrbtr = ls_cum_amount-wrbtr.
+** MOD 0001 - END INS.
+*
+*            LOOP AT lt_zfi80 INTO ls_zfi80      " Recuperamos las facturas ya pagadas para este proveedor  y periodo
+*              WHERE lifnr = ls_regup-lifnr AND  " y lo sumamos a las contenidas en esta propuesta.
+*                    bukrs = ls_bkpf-bukrs AND
+*                    gjahr = ls_bkpf-gjahr  AND
+*                    monat = ls_bkpf-monat.
+*
+*              l_dmbtr = l_dmbtr + ls_zfi80-dmbtr.
+*              l_wrbtr = l_wrbtr + ls_zfi80-wrbtr.
+*            ENDLOOP.
+**  End INS - JLM - 08/05/2016.
+            CLEAR: lv_hwbas, lv_fwbas.
+            CLEAR ls_acum_base.
+            READ TABLE lt_acum_base
+                 WITH KEY lifnr = ls_regup-lifnr
+                          monat = ls_bkpf-monat
+                     INTO ls_acum_base.
+            lv_hwbas = ls_acum_base-hwbas.
+            lv_fwbas = ls_acum_base-fwbas.
+            LOOP AT lt_zmfit85 INTO ls_zmfit85
+              WHERE lifnr = ls_regup-lifnr AND
+                    bukrs = ls_bkpf-bukrs  AND
+                    gjahr = ls_bkpf-gjahr  AND
+                    monat = ls_bkpf-monat.
+              lv_hwbas = lv_hwbas + ls_zmfit85-hwbas.
+              lv_fwbas = lv_fwbas + ls_zmfit85-fwbas.
+            ENDLOOP.
+*Fin Modificacion 05.10.2016 Deloitte
+          ENDAT.
+
+*       Valida los registros:
+*         1. Valida que el acreedor tenga retención I1
+          READ TABLE lt_lfbw
+            INTO ls_lfbw
+            WITH KEY lifnr     = ls_regup-lifnr
+                     bukrs     = ls_regup-bukrs
+                     wt_withcd = lc_wt_withcd.
+          IF sy-subrc <> 0.
+            CONTINUE.
+          ENDIF.
+*Inicio Modificacion 05.10.2016 Deloitte
+**         2. Valida si ya está grabado para omitir registro
+*          READ TABLE lt_zfi80
+*            INTO ls_zfi80
+*            WITH KEY lifnr = ls_regup-lifnr
+*                     bukrs = ls_regup-bukrs
+*                     belnr = ls_regup-belnr
+*                     gjahr = ls_bkpf-gjahr
+*                     monat = ls_bkpf-monat.
+*
+**         En caso de no estar grabado, añade el registro
+*          IF sy-subrc <> 0.
+**           Actualiza la tabla ZFI80
+*            CLEAR ls_zfi80.
+**           Consideración por no llevar decimales
+*            ls_regup-dmbtr = ls_regup-dmbtr * 100.
+*            ls_regup-wrbtr = ls_regup-wrbtr * 100.
+*            ls_zfi80-lifnr = ls_regup-lifnr.
+*            ls_zfi80-bukrs = ls_regup-bukrs.
+*            ls_zfi80-belnr = ls_regup-belnr.
+*            ls_zfi80-gjahr = ls_regup-gjahr.
+*            ls_zfi80-blart = ls_regup-blart.
+*            ls_zfi80-budat = sy-datum.        "reguh-augdt.       " Fecha del pago
+*            ls_zfi80-monat = ls_bkpf-monat.
+*            ls_zfi80-laufi = ls_regup-laufi.
+*            ls_zfi80-dmbtr = ls_regup-dmbtr.
+*            ls_zfi80-wrbtr = ls_regup-wrbtr.
+**           Actualiza la tabla
+*            MODIFY zfi80 FROM ls_zfi80.
+*          ENDIF.
+          READ TABLE lt_zmfit85
+            INTO ls_zmfit85
+            WITH KEY lifnr = ls_regup-lifnr
+                     bukrs = ls_regup-bukrs
+                     belnr = ls_regup-belnr
+                     gjahr = ls_bkpf-gjahr
+                     monat = ls_bkpf-monat.
+*         En caso de no estar grabado, añade el registro
+          IF sy-subrc <> 0.
+            READ TABLE lt_acum_base_doc INTO ls_acum_base_doc
+              WITH KEY lifnr = ls_regup-lifnr
+                       gjahr = ls_bkpf-gjahr
+                       monat = ls_bkpf-monat
+                       belnr = ls_regup-belnr.
+**           Actualiza la tabla zmfit85
+            CLEAR ls_zmfit85.
+            ls_zmfit85-lifnr = ls_regup-lifnr.
+            ls_zmfit85-bukrs = ls_regup-bukrs.
+            ls_zmfit85-belnr = ls_regup-belnr.
+            ls_zmfit85-gjahr = ls_regup-gjahr.
+            ls_zmfit85-blart = ls_regup-blart.
+            ls_zmfit85-budat = sy-datum.
+            ls_zmfit85-monat = ls_bkpf-monat.
+            ls_zmfit85-laufi = ls_regup-laufi.
+            ls_zmfit85-hwbas = ls_acum_base_doc-hwbas. "Ya tiene quitado los decimales
+            ls_zmfit85-fwbas = ls_acum_base_doc-fwbas. "Ya tiene quitado los decimales
+*           Actualiza la tabla
+            MODIFY zmfit85 FROM ls_zmfit85.
+          ENDIF.
+*Fin Modificacion 05.10.2016 Deloitte
+*         Acumula el importe de las facturas ya pagadas...
+*  Begin Borrado - JLM - 08/05/2016. "El cálculo hay que hacerlo fuera del loop de proceso de los pagos actuales.
+
+*          LOOP AT lt_zfi80 INTO ls_zfi80
+*            WHERE lifnr = ls_regup-lifnr AND
+*                  bukrs = ls_regup-bukrs AND
+*                  gjahr = ls_bkpf-gjahr  AND
+*                  monat = ls_bkpf-monat.
+*            l_dmbtr = l_dmbtr + ls_zfi80-dmbtr.
+*            l_wrbtr = l_wrbtr + ls_zfi80-wrbtr.
+*          ENDLOOP.
+**  End Borrado - JLM - 08/05/2016.
+
+
+*         Lee la retención correspondiente
+          READ TABLE lt_with_item
+            INTO ls_with_item
+            WITH KEY bukrs     = ls_regup-bukrs
+                     belnr     = ls_regup-belnr
+                     gjahr     = ls_regup-gjahr
+                     buzei     = ls_regup-buzei
+                     wt_withcd = lc_wt_withcd.
+
+*         Lee la línea de la ZMFIT84 correspondiente
+          READ TABLE lt_zmfit84
+            INTO ls_zmfit84
+            WITH KEY lifnr = ls_regup-lifnr
+                     bukrs = ls_regup-bukrs
+                     belnr = ls_regup-belnr
+                     gjahr = ls_bkpf-gjahr.
+* MOD 0001 - BEGIN DEL. " Ya se han acumulado antes los importes de todas las facturas de este proveedor
+          " contenidas en la propuesta.
+**         Comprueba si debe descontar la retención
+*          l_dmbtr = l_dmbtr + ls_regup-dmbtr.
+*          l_wrbtr = l_wrbtr + ls_regup-wrbtr.
+* MOD 0001 - END DEL.
+*Inicio Modificacion 05.10.2016 Deloitte
+*          IF l_dmbtr <= l_top_amnt.
+          IF lv_hwbas LE l_top_amnt.
+*Fin Modificacion 05.10.2016 Deloitte
+*           Guarda la retención eliminada
+            ls_zmfit84-hold_mod  = abap_true.
+            ls_zmfit84-wt_qsshh  = ls_with_item-wt_qsshh.
+            ls_zmfit84-wt_qbuihh = ls_with_item-wt_qbuihh.
+            ls_zmfit84-wt_qbshh  = ls_with_item-wt_qbshh.
+            MODIFY zmfit84 FROM ls_zmfit84.
+*           Descuenta la retención si el importe es menor
+            ls_with_item-wt_qsshh  = 0.
+            ls_with_item-wt_qbuihh = 0.
+            ls_with_item-wt_qbshh  = 0.
+            CLEAR ls_with_itemx.
+            PERFORM upd_with
+              USING '(SAPLFWTG)X_WITH_ITEM[]' 'X'  ls_regup-belnr CHANGING ls_with_itemx. " Retenciones de los documentos originales
+            PERFORM upd_with
+              USING '(SAPLFWTG)P_WITH_ITEM[]' 'P'  ls_regup-belnr CHANGING ls_with_itemx. " Retenciones del documento de pago
+            SET PARAMETER ID 'UBS' FIELD 'X'.
+            EXPORT p1 = ls_with_itemx TO MEMORY ID 'ITMX'.
+*Inicio Modificación 09/11/2016 Deloitte
+*            IF NOT lt_zfi84[] IS INITIAL.
+*              PERFORM upd_reguh_regup
+*                USING '(SAPF110S)REGUH' 'H' ls_zfi84-dmbtr ls_zfi84-wrbtr.
+*            ELSE."Cuando viene recalculado la retencion no se guarda en la ZFI84, hay que calcularla
+            PERFORM upd_reguh_regup
+              USING '(SAPF110S)REGUH' 'H' lv_dmbtr_f110 lv_wrbtr_f110.
+*            ENDIF.
+*Fin Modificación 09/11/2016 Deloitte
+          ENDIF.
+          " Borrado - JLM - 08/05/2016. " Ya hemos acumulado el importe antes. Si no, acumulamos dos veces.
+*           l_wrbtr = l_wrbtr + ls_regup-wrbtr.
+*Inicio Modificacion 05.10.2016 Deloitte
+*          IF l_wrbtr <= l_top_amnt .
+          IF lv_fwbas LE l_top_amnt.
+*Fin Modificacion 05.10.2016
+*           Guarda la retención eliminada
+            ls_zmfit84-hold_mod  = abap_true.
+            ls_zmfit84-wt_qsshb  = ls_with_item-wt_qsshb.
+            ls_zmfit84-wt_qbuihb = ls_with_item-wt_qbuihb.
+            ls_zmfit84-wt_qbshb  = ls_with_item-wt_qbshb.
+            MODIFY zmfit84 FROM ls_zmfit84.
+*           Descuenta la retención si el importe es menor
+            ls_with_item-wt_qsshb = 0.
+            ls_with_item-wt_qbuihb = 0.
+            ls_with_item-wt_qbshb = 0.
+*            PERFORM upd_with
+*              USING '(SAPLFWTG)X_WITH_ITEM[]'. " Retenciones de los documentos originales
+*            PERFORM upd_with
+*              USING '(SAPLFWTG)P_WITH_ITEM[]'. " Retenciones del documento de pago
+*            SET PARAMETER ID 'UBS' FIELD 'X'.
+          ENDIF.
+          MODIFY with_item FROM ls_with_item.
+          COMMIT WORK.
+        ENDLOOP.
+      ENDIF.
+    ENDIF.
+  ENDIF.
+* *** FIN MODIFICACIÓN - Deloitte 31.03.2016 ***
+*Inicio Modificacion ticket 1000072592 LMRAUL9 30/12/2021
+  IF ls_bkpf-bukrs = lc_0117 OR lv_land1 = lc_ar.
+*   Obtiene los datos de la BBDD
+*   Comprueba si ya se ha ejecutado la propuesta
+    SELECT COUNT(*)
+      FROM reguh
+      INTO l_count
+      WHERE laufd = l_laufd       AND
+            laufi = l_laufi       AND
+            ( zbukr = lc_0117       OR
+            land1 = lc_ar ).
+*   Comprueba que existe el registro en la REGUH
+*   Cuando no existe se trata de la propuesta y no hay
+*   que realizar el cálculo
+    IF l_count > 0.
+*     Obtiene los registros de la REGUP correspondientes del pago
+      SELECT *
+        FROM regup
+        INTO TABLE lt_regup
+        WHERE laufd =  l_laufd       AND
+              laufi =  l_laufi       AND
+              xvorl =  abap_true     AND
+              bukrs =  ls_bkpf-bukrs AND
+              gjahr =  ls_bkpf-gjahr AND
+              vblnr <> ''.
+
+
+      CHECK sy-subrc EQ 0."Si recuperó datos de la regup que continue con la busqueda.
+
+      SELECT bukrs belnr gjahr buzei hwbas fwbas lifnr zlsch
+      FROM bseg
+      INTO TABLE lt_bseg
+      FOR ALL ENTRIES IN lt_regup
+      WHERE bukrs = lt_regup-bukrs AND
+            belnr = lt_regup-belnr AND
+            gjahr = lt_regup-gjahr AND
+            buzid = lc_impuesto.
+      IF sy-subrc EQ 0.
+        SELECT bukrs belnr gjahr buzei hwbas fwbas lifnr zlsch
+        FROM bseg
+        INTO TABLE lt_bseg_aux
+        FOR ALL ENTRIES IN lt_regup
+        WHERE bukrs = lt_regup-bukrs AND
+              belnr = lt_regup-belnr AND
+              gjahr = lt_regup-gjahr AND
+              koart = 'K'            AND
+              zlsch = '7'.
+        LOOP AT lt_bseg INTO wa_bseg.
+          CLEAR ls_acum_base.
+          CLEAR wa_bseg_aux.
+          READ TABLE lt_bseg_aux INTO wa_bseg_aux
+               WITH KEY bukrs = wa_bseg-bukrs
+                        belnr = wa_bseg-belnr
+                        gjahr = wa_bseg-gjahr.
+
+          READ TABLE t_bseg WITH KEY koart = 'K' lifnr = wa_bseg_aux-lifnr
+                                     zlsch = '7'
+            TRANSPORTING NO FIELDS.
+          IF sy-subrc NE 0.
+            CONTINUE.
+          ENDIF.
+          ls_acum_base-lifnr = wa_bseg_aux-lifnr.
+          ls_acum_base-monat = ls_bkpf-monat.
+          ls_acum_base-hwbas = wa_bseg-hwbas * 100. " Por no tener decimales
+          ls_acum_base-fwbas = wa_bseg-fwbas * 100. " Por no tener decimales
+          COLLECT ls_acum_base INTO lt_acum_base.
+
+          CLEAR ls_acum_base_doc.
+          ls_acum_base_doc-lifnr = wa_bseg_aux-lifnr.
+          ls_acum_base_doc-monat = ls_bkpf-monat.
+          ls_acum_base_doc-gjahr = wa_bseg-gjahr.
+          ls_acum_base_doc-belnr = wa_bseg-belnr.
+          ls_acum_base_doc-hwbas = wa_bseg-hwbas * 100. " Por no tener decimales
+          ls_acum_base_doc-fwbas = wa_bseg-fwbas * 100. " Por no tener decimales
+          COLLECT ls_acum_base_doc INTO lt_acum_base_doc.
+        ENDLOOP.
+        CLEAR: lv_dmbtr_f110, lv_wrbtr_f110.
+        LOOP AT lt_regup INTO ls_regup.
+          READ TABLE t_bseg WITH KEY koart = 'K' lifnr = ls_regup-lifnr
+                                     zlsch = '7'
+            TRANSPORTING NO FIELDS.
+          IF sy-subrc NE 0.
+            CONTINUE.
+          ENDIF.
+          lv_dmbtr_f110 = lv_dmbtr_f110 + ls_regup-dmbtr.
+          lv_wrbtr_f110 = lv_wrbtr_f110 + ls_regup-wrbtr.
+        ENDLOOP.
+      ENDIF.
+*     Obtiene los registros de la zmfit85 correspondientes a la REGUP
+      SELECT *
+        FROM zmfit85
+        INTO TABLE lt_zmfit85
+        FOR ALL ENTRIES IN lt_regup
+        WHERE lifnr = lt_regup-lifnr AND
+              bukrs = lt_regup-bukrs AND
+              gjahr = ls_bkpf-gjahr  AND
+              monat = ls_bkpf-monat.
+*     Obtiene los acreedores
+      SELECT *
+        FROM lfbw
+        INTO TABLE lt_lfbw
+        FOR ALL ENTRIES IN lt_regup
+        WHERE lifnr     = lt_regup-lifnr AND
+              bukrs     = lt_regup-bukrs.
+
+*     Obtiene las retenciones
+      SELECT *
+        FROM with_item
+        INTO TABLE lt_with_item
+        FOR ALL ENTRIES IN lt_regup
+        WHERE bukrs     = lt_regup-bukrs AND
+              belnr     = lt_regup-belnr AND
+              gjahr     = lt_regup-gjahr AND
+              buzei     = lt_regup-buzei.
+
+      IF sy-subrc = 0.
+*       Obtiene los datos de las propuestas para guardar
+*      las retenciones modificadas
+        SELECT *
+          FROM zmfit84
+          INTO TABLE lt_zmfit84
+          FOR ALL ENTRIES IN lt_regup
+          WHERE belnr = lt_regup-belnr AND
+                laufd = l_laufd        AND
+                laufi = l_laufi        AND
+                xvorl = abap_true      AND
+                bukrs = ls_bkpf-bukrs  AND
+                gjahr = ls_bkpf-gjahr.
+
+*       Procesa los datos
+        LOOP AT lt_regup INTO ls_regup.
+
+* MOD0001 - BEGIN INS.
+          " Se evita procesar facturas de la propuesta que no se corresponden con el pago que se está haciendo al proveedor actual.
+          READ TABLE t_bseg WITH KEY koart = 'K' lifnr = ls_regup-lifnr
+                                     zlsch = '7'
+            TRANSPORTING NO FIELDS.
+
+          IF sy-subrc NE 0. " No es una factura del pago al proveedor actual.
+            CONTINUE.       " La saltamos.
+          ENDIF.
+* MOD0001 - END INS.
+
+          AT NEW lifnr.
+            CLEAR: lv_hwbas, lv_fwbas.
+            CLEAR ls_acum_base.
+            READ TABLE lt_acum_base
+                 WITH KEY lifnr = ls_regup-lifnr
+                          monat = ls_bkpf-monat
+                     INTO ls_acum_base.
+            lv_hwbas = ls_acum_base-hwbas.
+            lv_fwbas = ls_acum_base-fwbas.
+            LOOP AT lt_zmfit85 INTO ls_zmfit85
+              WHERE lifnr = ls_regup-lifnr AND
+                    bukrs = ls_bkpf-bukrs  AND
+                    gjahr = ls_bkpf-gjahr  AND
+                    monat = ls_bkpf-monat.
+              lv_hwbas = lv_hwbas + ls_zmfit85-hwbas.
+              lv_fwbas = lv_fwbas + ls_zmfit85-fwbas.
+            ENDLOOP.
+          ENDAT.
+*       Valida los registros:
+*         1. Valida que el acreedor tenga retención I1
+          READ TABLE lt_lfbw
+            INTO ls_lfbw
+            WITH KEY lifnr     = ls_regup-lifnr
+                     bukrs     = ls_regup-bukrs.
+
+          IF sy-subrc <> 0.
+            CONTINUE.
+          ENDIF.
+          READ TABLE lt_zmfit85
+            INTO ls_zmfit85
+            WITH KEY lifnr = ls_regup-lifnr
+                     bukrs = ls_regup-bukrs
+                     belnr = ls_regup-belnr
+                     gjahr = ls_bkpf-gjahr
+                     monat = ls_bkpf-monat.
+*         En caso de no estar grabado, añade el registro
+          IF sy-subrc <> 0.
+            READ TABLE lt_acum_base_doc INTO ls_acum_base_doc
+              WITH KEY lifnr = ls_regup-lifnr
+                       gjahr = ls_bkpf-gjahr
+                       monat = ls_bkpf-monat
+                       belnr = ls_regup-belnr.
+**           Actualiza la tabla zmfit85
+            CLEAR ls_zmfit85.
+            ls_zmfit85-lifnr = ls_regup-lifnr.
+            ls_zmfit85-bukrs = ls_regup-bukrs.
+            ls_zmfit85-belnr = ls_regup-belnr.
+            ls_zmfit85-gjahr = ls_regup-gjahr.
+            ls_zmfit85-blart = ls_regup-blart.
+            ls_zmfit85-budat = sy-datum.
+            ls_zmfit85-monat = ls_bkpf-monat.
+            ls_zmfit85-laufi = ls_regup-laufi.
+            ls_zmfit85-hwbas = ls_acum_base_doc-hwbas. "Ya tiene quitado los decimales
+            ls_zmfit85-fwbas = ls_acum_base_doc-fwbas. "Ya tiene quitado los decimales
+*           Actualiza la tabla
+            MODIFY zmfit85 FROM ls_zmfit85.
+          ENDIF.
+*         Lee la retención correspondiente
+*            READ TABLE lt_with_item
+*              INTO ls_with_item
+*              WITH KEY bukrs     = ls_regup-bukrs
+*                       belnr     = ls_regup-belnr
+*                       gjahr     = ls_regup-gjahr
+*                       buzei     = ls_regup-buzei.
+*         Lee la línea de la ZMFIT84 correspondiente
+          LOOP AT lt_with_item INTO ls_with_item.
+
+
+            READ TABLE lt_zmfit84
+              INTO ls_zmfit84
+              WITH KEY lifnr = ls_regup-lifnr
+                     bukrs = ls_regup-bukrs
+                     belnr = ls_regup-belnr
+                     gjahr = ls_bkpf-gjahr.
+            IF lv_hwbas LE l_top_amnt.
+*           Guarda la retención eliminada
+              ls_zmfit84-hold_mod  = abap_true.
+              ls_zmfit84-wt_qsshh  = ls_with_item-wt_qsshh.
+              ls_zmfit84-wt_qbuihh = ls_with_item-wt_qbuihh.
+              ls_zmfit84-wt_qbshh  = ls_with_item-wt_qbshh.
+              MODIFY zmfit84 FROM ls_zmfit84.
+*           Descuenta la retención si el importe es menor
+              ls_with_item-wt_qsshh  = 0.
+              ls_with_item-wt_qbuihh = 0.
+              ls_with_item-wt_qbshh  = 0.
+              ls_with_item-wt_qssh2  = 0.
+              ls_with_item-wt_qbsh2  = 0.
+              CLEAR ls_with_itemx.
+              PERFORM upd_with
+                USING '(SAPLFWTG)X_WITH_ITEM[]' 'X'  ls_regup-belnr CHANGING ls_with_itemx. " Retenciones de los documentos originales
+              PERFORM upd_with
+                USING '(SAPLFWTG)P_WITH_ITEM[]' 'P'  ls_regup-belnr CHANGING ls_with_itemx. " Retenciones del documento de pago
+              SET PARAMETER ID 'UBS' FIELD 'X'.
+              EXPORT p1 = ls_with_itemx TO MEMORY ID 'ITMX'.
+              PERFORM upd_reguh_regup
+                USING '(SAPF110S)REGUH' 'H' lv_dmbtr_f110 lv_wrbtr_f110.
+            ENDIF.
+            " Borrado - JLM - 08/05/2016. " Ya hemos acumulado el importe antes. Si no, acumulamos dos veces.
+            IF lv_fwbas LE l_top_amnt.
+*           Guarda la retención eliminada
+              ls_zmfit84-hold_mod  = abap_true.
+              ls_zmfit84-wt_qsshb  = ls_with_item-wt_qsshb.
+              ls_zmfit84-wt_qbuihb = ls_with_item-wt_qbuihb.
+              ls_zmfit84-wt_qbshb  = ls_with_item-wt_qbshb.
+              MODIFY zmfit84 FROM ls_zmfit84.
+*           Descuenta la retención si el importe es menor
+              ls_with_item-wt_qsshb = 0.
+              ls_with_item-wt_qbuihb = 0.
+              ls_with_item-wt_qbshb = 0.
+              ls_with_item-wt_qssh2  = 0.
+              ls_with_item-wt_qbsh2  = 0.
+            ENDIF.
+            MODIFY with_item FROM ls_with_item.
+            COMMIT WORK.
+          ENDLOOP.
+        ENDLOOP.
+      ENDIF.
+    ENDIF.
+  ENDIF.
+*Fin Modificacion ticket 1000072592 LMRAUL9 30/12/2021
+* JAMARI2 Incidencia: 1000031500 - Actual parametros en document  17.02.2016 12:51:32 - INI
+  IF ls_bkpf-bukrs = '0492' AND ls_bkpf-blart = 'ZP'.
+    LOOP AT t_bseg INTO ls_bseg WHERE sgtxt IS NOT INITIAL.
+      lv_sgtxt = ls_bseg-sgtxt.
+      EXIT.
+    ENDLOOP.
+    IF sy-subrc = 0.
+      LOOP AT t_bseg INTO ls_bseg WHERE sgtxt IS INITIAL.
+        READ TABLE t_bsegsub WITH KEY tabix = sy-tabix.
+        IF sy-subrc = 0.
+          t_bsegsub-sgtxt = lv_sgtxt.
+          MODIFY t_bsegsub INDEX sy-tabix.
+        ENDIF.
+
+      ENDLOOP.
+    ENDIF.
+  ENDIF.
+* JAMARI2 Incidencia: 1000031500 - Actual parametros en document  17.02.2016 12:51:32 - FIN
+
+*Inicio Modificacion Campo Referencia en Interfases 25/01/2018 Deloitte
+  RANGES: s_xblnr FOR bkpf-xblnr.
+  DATA: wa_xblnr     LIKE LINE OF s_xblnr,
+        lt_regup_aux TYPE TABLE OF regup,
+        ls_regup_aux TYPE regup.
+
+  CLEAR lv_sgtxt.
+  wa_xblnr-sign   = 'I'.
+  wa_xblnr-option = 'BT'.
+  wa_xblnr-low    = '401.6'.
+  wa_xblnr-high   = '431.6*'.
+  APPEND wa_xblnr TO s_xblnr.
+
+  SELECT *
+    FROM regup
+    INTO TABLE lt_regup
+    WHERE laufd =  l_laufd       AND
+          laufi =  l_laufi       AND
+*          xvorl =  abap_true     AND
+          bukrs =  ls_bkpf-bukrs AND
+          vblnr <> ''            .
+
+  lt_regup_aux[] = lt_regup[].
+  LOOP AT  lt_regup INTO ls_regup WHERE xvorl = abap_true.
+    READ TABLE lt_regup_aux INTO ls_regup_aux
+                            WITH KEY laufd = l_laufd
+                                     laufi = l_laufi
+                                     xvorl = abap_false
+                                     bukrs = ls_bkpf-bukrs
+                                     belnr = ls_regup-belnr
+                                     gjahr = ls_regup-gjahr
+                                     buzei = ls_regup-buzei.
+    IF sy-subrc EQ 0.
+      CONTINUE.
+    ENDIF.
+    IF ( ls_regup-zbukr = '0002' OR ls_regup-zbukr = '0003' ) AND
+      ls_regup-blart = 'XE' AND ls_regup-xblnr IN s_xblnr.
+
+      IF NOT ls_regup-lifnr IS INITIAL.
+        SELECT SINGLE sgtxt
+        FROM bsik
+        INTO lv_sgtxt
+        WHERE bukrs = ls_regup-zbukr AND
+              lifnr = ls_regup-lifnr AND
+              gjahr = ls_regup-gjahr AND
+              belnr = ls_regup-belnr AND
+              buzei = ls_regup-buzei.
+        IF sy-subrc EQ 0.
+          READ TABLE t_bkpfsub INDEX 1.
+          IF sy-subrc = 0.
+            t_bkpfsub-xblnr = lv_sgtxt.
+            MODIFY t_bkpfsub INDEX 1.
+          ENDIF.
+          READ TABLE t_bkpf INDEX 1.
+          IF sy-subrc = 0.
+            t_bkpf-xblnr = lv_sgtxt.
+            MODIFY t_bkpf INDEX 1.
+          ENDIF.
+          EXIT.
+        ENDIF.
+      ELSEIF NOT ls_regup-kunnr IS INITIAL.
+        SELECT SINGLE sgtxt
+        FROM bsid
+        INTO lv_sgtxt
+        WHERE bukrs = ls_regup-zbukr AND
+              kunnr = ls_regup-kunnr AND
+              gjahr = ls_regup-gjahr AND
+              belnr = ls_regup-belnr AND
+              buzei = ls_regup-buzei.
+        IF sy-subrc EQ 0.
+          READ TABLE t_bkpfsub INDEX 1.
+          IF sy-subrc = 0.
+            t_bkpfsub-xblnr = lv_sgtxt.
+            MODIFY t_bkpfsub INDEX 1.
+          ENDIF.
+          READ TABLE t_bkpf INDEX 1.
+          IF sy-subrc = 0.
+            t_bkpf-xblnr = lv_sgtxt.
+            MODIFY t_bkpf INDEX 1.
+          ENDIF.
+          EXIT.
+        ENDIF.
+      ENDIF.
+    ELSEIF ( ls_regup-zbukr = '0002' OR ls_regup-zbukr = '0003' OR
+             ls_regup-zbukr = '0523' OR ls_regup-zbukr = '0421' OR
+             ls_regup-zbukr = 'A365' ) AND ls_regup-blart = 'XF' AND
+             ls_regup-xblnr IN s_xblnr.
+
+      IF NOT ls_regup-lifnr IS INITIAL.
+        SELECT SINGLE sgtxt
+        FROM bsik
+        INTO lv_sgtxt
+        WHERE bukrs = ls_regup-zbukr AND
+              lifnr = ls_regup-lifnr AND
+              gjahr = ls_regup-gjahr AND
+              belnr = ls_regup-belnr AND
+              buzei = ls_regup-buzei.
+        IF sy-subrc EQ 0.
+          READ TABLE t_bkpfsub INDEX 1.
+          IF sy-subrc = 0.
+            t_bkpfsub-xblnr = lv_sgtxt.
+            MODIFY t_bkpfsub INDEX 1.
+          ENDIF.
+          READ TABLE t_bkpf INDEX 1.
+          IF sy-subrc = 0.
+            t_bkpf-xblnr = lv_sgtxt.
+            MODIFY t_bkpf INDEX 1.
+          ENDIF.
+          EXIT.
+        ENDIF.
+      ELSEIF NOT ls_regup-kunnr IS INITIAL.
+        SELECT SINGLE sgtxt
+        FROM bsid
+        INTO lv_sgtxt
+        WHERE bukrs = ls_regup-zbukr AND
+              kunnr = ls_regup-kunnr AND
+              gjahr = ls_regup-gjahr AND
+              belnr = ls_regup-belnr AND
+              buzei = ls_regup-buzei.
+        IF sy-subrc EQ 0.
+          READ TABLE t_bkpfsub INDEX 1.
+          IF sy-subrc = 0.
+            t_bkpfsub-xblnr = lv_sgtxt.
+            MODIFY t_bkpfsub INDEX 1.
+          ENDIF.
+          READ TABLE t_bkpf INDEX 1.
+          IF sy-subrc = 0.
+            t_bkpf-xblnr = lv_sgtxt.
+            MODIFY t_bkpf INDEX 1.
+          ENDIF.
+          EXIT.
+        ENDIF.
+      ENDIF.
+    ELSE.
+      EXIT.
+    ENDIF.
+  ENDLOOP.
+*Fin Modifacacion Campo Referencia en Interfases 25/01/2018 Deloitte
+*Incidencia 1000050407 02.03.2018 DMARECA Ini
+*  LOOP AT t_bsegsub ASSIGNING <fs_bseg> WHERE belnr = t_bkpf-belnr.
+  LOOP AT t_bsegsub ASSIGNING <fs_bseg>.
+    IF t_bkpf-bukrs = '0028' AND t_bkpf-awtyp = 'RMRP' AND
+    ( <fs_bseg>-hkont(7) = '0000472' OR
+    <fs_bseg>-hkont(7) = '0000477' OR
+    <fs_bseg>-hkont = '0000477000' ) AND NOT
+    ( <fs_bseg>-hkont = '0000472010'
+    OR <fs_bseg>-hkont = '0000477010' OR
+    <fs_bseg>-hkont = '0000477012' ).
+      <fs_bseg>-gsber = 'ESPA'.
+      MODIFY t_bsegsub FROM <fs_bseg> TRANSPORTING gsber WHERE gsber NE 'ESPA'.
+      EXIT.
+    ENDIF.
+  ENDLOOP.
+*Incidencia 1000050407 02.03.2018 DMARECA Fin
+*Inicio Modificación 1000053670 19/07/2018 Deloitte
+* Cabecera de documento para Contabilidad
+  TYPES:BEGIN OF typ_bkpf_aux,
+          bukrs TYPE bkpf-bukrs,
+          belnr TYPE bkpf-belnr,
+          gjahr TYPE bkpf-gjahr,
+        END OF typ_bkpf_aux,
+
+        BEGIN OF typ_bseg_aux2,
+          bukrs TYPE bkpf-bukrs,
+          belnr TYPE bkpf-belnr,
+          gjahr TYPE bkpf-gjahr,
+        END OF typ_bseg_aux2.
+
+  DATA: lt_bkpf_aux TYPE TABLE OF typ_bkpf_aux.
+* Posiciones de documento para la contabilidad
+  DATA: lt_bseg_aux2 TYPE TABLE OF typ_bseg_aux2.
+*** 1000053870 Modificación 31/07/2018 MLCRIS3 Ini.
+  IF sy-tcode NE 'FB08' AND sy-tcode NE 'MR8M'.
+*** 1000053870 Modificación 31/07/2018 MLCRIS3 Fin.
+    IF t_bkpf-bukrs = '0379' AND ( t_bkpf-blart = 'KR' OR t_bkpf-blart = 'RE' ).
+* Validamos la existencia de una factura anterior para esa referencia/cliente/importe
+      SELECT bukrs belnr gjahr
+      INTO TABLE lt_bkpf_aux
+      FROM bkpf
+      WHERE bukrs EQ t_bkpf-bukrs AND
+            gjahr EQ t_bkpf-gjahr AND
+            bldat EQ t_bkpf-bldat AND
+            stblg EQ space AND
+            bktxt EQ t_bkpf-bktxt.
+      IF sy-subrc EQ 0.
+        READ TABLE t_bseg INTO l_bseg WITH KEY koart = 'K'.
+        IF sy-subrc EQ 0.
+          SELECT bukrs belnr gjahr
+          INTO TABLE lt_bseg_aux2
+          FROM bseg
+          FOR ALL ENTRIES IN lt_bkpf_aux
+          WHERE bukrs EQ lt_bkpf_aux-bukrs AND
+                gjahr EQ lt_bkpf_aux-gjahr AND
+                belnr EQ lt_bkpf_aux-belnr AND
+                lifnr EQ l_bseg-lifnr      AND
+                wrbtr EQ l_bseg-wrbtr      AND
+                koart EQ 'K'.
+          IF sy-subrc EQ 0.
+            MESSAGE e962(zz).
+          ENDIF.
+        ENDIF.
+      ENDIF.
+    ENDIF.
+*** 1000053870 Modificación 31/07/2018 MLCRIS3 Ini.
+  ENDIF.
+*** 1000053870 Modificación 31/07/2018 MLCRIS3 Fin.
+*Fin Modificación 1000053670 19/07/2018 Deloitte
+  SELECT * FROM zage_int_t01
+    INTO TABLE lt_int_t01
+    WHERE molga       = lc_molga
+      AND zoperacion  = lc_opera
+      AND bukrs       = ls_bkpf-bukrs.
+  IF sy-subrc = 0.
+    REFRESH r_via.
+    LOOP AT lt_int_t01 INTO ls_int_t01.
+      CLEAR lr_via.
+      lr_via-sign = lc_i.
+      lr_via-option = lc_eq.
+      lr_via-low    = ls_int_t01-zlsch.
+      APPEND lr_via TO r_via.
+
+      CLEAR lr_blart.
+      lr_blart-sign = lc_i.
+      lr_blart-option = lc_eq.
+      lr_blart-low    = ls_int_t01-blart.
+      APPEND lr_blart TO r_blart.
+
+    ENDLOOP.
+  ELSE.
+    RETURN..
+  ENDIF.
+
+
+  LOOP AT t_bseg WHERE zlsch IN r_via.
+    EXIT.
+  ENDLOOP.
+  IF sy-subrc <> 0.
+    RETURN.
+  ENDIF.
+
+  CLEAR lv_index.
+  LOOP AT t_bseg INTO ls_bseg WHERE hkont IS NOT INITIAL.
+    lv_index = sy-tabix.
+    SELECT SINGLE ukont INTO lv_hkont FROM t042i
+      WHERE zbukr = t_bseg-bukrs
+        AND zlsch = t_bseg-zlsch
+        AND ukont = ls_bseg-hkont.
+    IF sy-subrc = 0.
+      EXIT.
+    ENDIF.
+  ENDLOOP.
+
+  IF lv_index IS INITIAL. "No existe la cuenta de tesoreria.
+    RETURN.
+  ENDIF.
+
+  WAIT UP TO 1 SECONDS. "Esperamos un segundo para que el documento se elimine de la BSIK y pase a la BSAK.
+  "En caso contrario nos va a crear un falso-positivo, de esta forma nos aseguramos que obtenemos el documento que queremos tener.
+  SELECT * FROM bsik INTO ls_bsik
+    UP TO 1 ROWS
+    WHERE bukrs = t_bseg-bukrs
+      AND lifnr = t_bseg-lifnr
+      AND wrbtr = t_bseg-wrbtr
+      AND zlsch IN r_via
+      AND zlspr = space.
+  ENDSELECT.
+  IF sy-subrc = 0.
+
+    SELECT SINGLE * FROM bkpf INTO ls_bkpf
+      WHERE bukrs = ls_bsik-bukrs
+        AND belnr = ls_bsik-belnr
+        AND gjahr = ls_bsik-gjahr
+        AND blart = 'KR'.
+    IF sy-subrc = 0.
+      SELECT SINGLE pernr INTO lv_pernr
+        FROM bseg
+        WHERE bukrs = ls_bkpf-bukrs
+          AND belnr = ls_bkpf-belnr
+          AND gjahr = ls_bkpf-gjahr
+          AND pernr <> space.
+      IF sy-subrc <> 0.
+        CLEAR lv_pernr.
+      ENDIF.
+      READ TABLE t_bsegsub INDEX lv_index.
+      IF sy-subrc = 0.
+        t_bsegsub-pernr = lv_pernr.
+        MODIFY t_bsegsub INDEX sy-tabix.
+      ENDIF.
+      READ TABLE t_bkpfsub INDEX 1.
+      IF sy-subrc = 0.
+        t_bkpfsub-xblnr = ls_bkpf-xblnr.
+        MODIFY t_bkpfsub INDEX 1.
+      ENDIF.
+    ENDIF.
+  ENDIF.
+
+ENDFUNCTION.
+
+***************************************************************************************************************+
+FUNCTION zfi_it_bte_00001120.
+*"----------------------------------------------------------------------
+*"*"Interfase local
+*"  IMPORTING
+*"     REFERENCE(I_BKDF) TYPE  BKDF OPTIONAL
+*"  TABLES
+*"      T_BKPF STRUCTURE  BKPF
+*"      T_BSEG STRUCTURE  BSEG
+*"      T_BKPFSUB STRUCTURE  BKPF_SUBST
+*"      T_BSEGSUB STRUCTURE  BSEG_SUBST
+*"      T_BSEC STRUCTURE  BSEC OPTIONAL
+*"  CHANGING
+*"     REFERENCE(I_BKDFSUB) TYPE  BKDF_SUBST OPTIONAL
+*"----------------------------------------------------------------------
+
+*********************************************************************
+********************* BEG - JMARCOS5 - 16.12.2021 *******************
+************* Rellenamos el número de factura alternativo ***********
+****** en el campo XBLNR_ALT. Se ha transpasado el valor en el ******
+********* campo GLO_REF5_HD de la BKPF en los siguientes MF: ********
+********* Facturas con Pedido: /OPT/VIM_52_BAPI_DOCLINES_PO *********
+********* Facturas sin Pedido: ZIM_DNONPO_INVOICE_BAPI_EXIT *********
+*********************************************************************
+* AMALON - 7000000013, ERROR AL CONTABILIZAR PAGOS XN
+*Sustitución para factura de Nicaragua (0492- Doc. XN y YN)
+  DATA: lv_line    TYPE i,
+        lv_index   TYPE sy-tabix,
+        lv_index_s TYPE sy-tabix..
+
+  FIELD-SYMBOLS <ls_bkpfsub> TYPE bkpf_subst.
+  FIELD-SYMBOLS <ls_bkpf>    TYPE bkpf.
+
+  CONSTANTS: lc_k TYPE c VALUE 'K',
+             lc_s TYPE c VALUE 'S',
+             lc_b TYPE c VALUE ' '.
+
+*** 1000006998 Modificación 19/03/2024 MLCRIS3 Ini.
+  CONSTANTS: lc_toggle_akont TYPE sftgl_ft_id VALUE 'ZVIM_AKONT'.
+
+  DATA: lv_docid TYPE /opt/docid.
+*** 1000006998 Modificación 19/03/2024 MLCRIS3 Fin.
+*** 1000028026 Modificación 15/07/2025 MLCRIS3 Ini.
+  CONSTANTS: lc_gt  TYPE land1 VALUE 'GT',
+             lc_gtq TYPE waers VALUE 'GTQ'.
+*** 1000028026 Modificación 15/07/2025 MLCRIS3 Fin.
+***ini rdjose2 read infoset USA
+  DATA: lt_formula_lines    TYPE TABLE OF rgsbf,
+        lt_set_lines_basic  TYPE TABLE OF rgsbv,
+        lt_set_lines_data   TYPE TABLE OF rgsb3,
+        lt_set_lines_multi  TYPE TABLE OF rgsb2,
+        lt_set_lines_single TYPE TABLE OF rgsb1,
+        wa_formula_lines    TYPE rgsbf,
+        wa_set_lines_basic  TYPE rgsbv,
+        wa_set_lines_data   TYPE rgsb3,
+        wa_set_lines_multi  TYPE rgsb2,
+        wa_set_lines_single TYPE rgsb1,
+        rg_bukrs1           TYPE RANGE OF bkpf-bukrs,
+        wa_bukrs1           LIKE LINE OF rg_BUKRS1,
+        lv_titles.
+*Inicio Modificacion 7000000812 10/04/2025 VGMEZVZ
+  DATA: lv_sgtxt_c TYPE bseg-sgtxt.
+*Fin Modificacion 7000000812 10/04/2025 VGMEZVZ
+*Inicio Modificacion 7000001428 12/09/2025 VGMEZVZ
+  FIELD-SYMBOLS: <lt_with_item> TYPE ANY TABLE,
+                 <ls_with_buf>  TYPE with_itemx.
+  DATA: lv_buzei TYPE with_itemx-buzei.
+*Fin Modificacion 7000001428 12/09/2025 VGMEZVZ
+  REFRESH lt_set_lines_basic.
+  CALL FUNCTION 'G_SET_FETCH'
+    EXPORTING
+      setnr            = '0000ZMAPF_SOCIEDADES_USA'
+      no_titles        = lv_titles
+    TABLES
+      formula_lines    = lt_formula_lines
+      set_lines_basic  = lt_set_lines_basic
+      set_lines_data   = lt_set_lines_data
+      set_lines_multi  = lt_set_lines_multi
+      set_lines_single = lt_set_lines_single
+    EXCEPTIONS
+      no_authority     = 1
+      set_is_broken    = 2
+      set_not_found    = 3
+      OTHERS           = 4.
+  IF sy-subrc <> 0.
+    MESSAGE ID sy-msgid TYPE sy-msgty NUMBER sy-msgno
+    WITH sy-msgv1 sy-msgv2 sy-msgv3 sy-msgv4.
+  ENDIF.
+
+  CLEAR wa_BUKRS1.
+  REFRESH rg_BUKRS1.
+  LOOP AT lt_set_lines_basic INTO wa_set_lines_basic.
+    wa_BUKRS1-sign = 'I'.
+    wa_BUKRS1-option = 'BT'.
+    wa_BUKRS1-low = wa_set_lines_basic-from.
+    wa_BUKRS1-high = wa_set_lines_basic-to.
+    APPEND wa_BUKRS1 TO rg_BUKRS1.
+  ENDLOOP.
+***Fini rdjose2 read infoset USA
+  READ TABLE t_bkpf ASSIGNING <ls_bkpf>.
+  READ TABLE t_bseg ASSIGNING FIELD-SYMBOL(<fs_bseg_t>).
+***ini rdjose2 28/01/2025 read infoset USA
+*Inicio Modificacion 7000000812 10/04/2025 VGMEZVZ
+  IF ( <ls_bkpf>-bukrs IN rg_bukrs1 AND ( <ls_bkpf>-blart = 'XN'  OR <ls_bkpf>-blart = 'YN' ) ) OR ( <ls_bkpf>-bukrs = '0492' AND (  <ls_bkpf>-blart = 'XN' OR <ls_bkpf>-blart = 'YN' ) ) .
+*Fin  Modificacion 7000000812 10/04/2025 VGMEZVZ
+*Inicio Modificacion 1000006071 17/08/2023 VGMEZVZ
+*IF <ls_bkpf>-bukrs = '0492' AND <ls_bkpf>-blart = 'XN' OR <ls_bkpf>-blart = 'YN'.
+*Fin Modificacion 1000006071 17/08/2023 VGMEZVZ
+**Fini  28/01/2025  rdjose2 read infoset USA
+
+*Inicio Modificacion 7000000812 10/04/2025 VGMEZVZ
+    CLEAR: lv_sgtxt_c.
+    LOOP AT t_bseg ASSIGNING FIELD-SYMBOL(<fs_bseg_cross>) WHERE koart = lc_s
+                                                             AND sgtxt IS NOT INITIAL
+                                                             AND sgtxt <> 'INTERCO. AP TRANSACTION'.
+      lv_sgtxt_c = <fs_bseg_cross>-sgtxt.
+    ENDLOOP.
+*Fin Modificacion 7000000812 10/04/2025 VGMEZVZ
+    READ TABLE t_bseg ASSIGNING FIELD-SYMBOL(<fs_bseg_s>) WITH KEY koart = lc_s.
+    IF sy-subrc <> 0.
+      READ TABLE t_bseg ASSIGNING <fs_bseg_s> WITH KEY koart = lc_b.
+      IF sy-subrc = 0.
+        lv_index = sy-tabix.
+      ENDIF.
+    ELSE.
+      lv_index = sy-tabix.
+    ENDIF.
+
+    READ TABLE t_bseg ASSIGNING <fs_bseg_t> WITH KEY koart = lc_k.
+    IF sy-subrc = 0.
+      lv_index = sy-tabix.
+
+      ASSIGN t_bsegsub[ lv_index ] TO FIELD-SYMBOL(<fs_bsegsub_k>).
+      IF sy-subrc IS INITIAL.
+        <fs_bsegsub_k>-sgtxt = <fs_bseg_s>-sgtxt.
+*Inicio Modificacion 7000000812 10/04/2025 VGMEZVZ
+        IF lv_sgtxt_c IS NOT INITIAL.
+          <fs_bsegsub_k>-sgtxt = lv_sgtxt_c.
+        ENDIF.
+*Fin Modificacion 7000000812 10/04/2025 VGMEZVZ
+      ENDIF.
+    ENDIF.
+    UNASSIGN: <ls_bkpf>.
+
+  ELSE.
+    LOOP AT t_bkpf ASSIGNING <ls_bkpf>.
+
+      lv_line = sy-tabix.
+
+      IF <ls_bkpf>-glo_ref5_hd IS NOT INITIAL.
+
+        UNASSIGN <ls_bkpfsub>.
+
+        READ TABLE t_bkpfsub ASSIGNING <ls_bkpfsub> WITH KEY tabix = lv_line.
+
+        IF <ls_bkpfsub> IS ASSIGNED.
+
+          IF <ls_bkpf>-glo_ref5_hd CS 'XBLNR_ALT'.
+            <ls_bkpfsub>-xblnr_alt = <ls_bkpf>-glo_ref5_hd+9.
+            CLEAR: <ls_bkpf>-glo_ref5_hd.
+          ENDIF.
+
+        ENDIF.
+
+      ENDIF.
+
+    ENDLOOP.
+
+***********************************************************************
+****************** END - JMARCOS5 - 16.12.2021 -  *********************
+********** Rellenamos el número de factura alternativo ****************
+***********************************************************************
+    DATA:
+      lv_memory TYPE char60,
+      is_lpor   TYPE sibflporb,
+      lv_tabix  TYPE sy-tabix.
+
+    CONSTANTS : lc_invcat_1 TYPE c VALUE '1',
+                lc_invcat_2 TYPE c VALUE '2',
+                lc_invcat_3 TYPE c VALUE '3',
+                lc_invcat_4 TYPE c VALUE '4',
+                lc_invcat_5 TYPE c VALUE '5',
+                lc_invcat_6 TYPE c VALUE '6',
+                lc_invcat_7 TYPE c VALUE '7',
+                lc_invcat_8 TYPE c VALUE '8'.
+
+    lv_memory = |/OPT/VIM_WP{ sy-uname }{ sy-datum }|.
+    IMPORT is_lpor = is_lpor FROM MEMORY ID lv_memory.
+    IF sy-subrc IS INITIAL.
+      FREE MEMORY ID lv_memory.
+
+      SELECT SINGLE docid
+                   ,lifnr
+                   ,inv_cat
+        FROM /opt/vim_1head
+        INTO @DATA(ls_vim)
+        WHERE docid = @is_lpor-instid.
+      IF sy-subrc IS INITIAL.
+        LOOP AT t_bseg ASSIGNING FIELD-SYMBOL(<fs_bseg>)
+          WHERE lifnr = ls_vim-lifnr.
+          lv_tabix = sy-tabix.
+
+          ASSIGN t_bsegsub[ lv_tabix ] TO FIELD-SYMBOL(<fs_bsegsub>).
+          IF sy-subrc IS INITIAL.
+            IF ls_vim-inv_cat = lc_invcat_5.
+              <fs_bsegsub>-xref3 = lc_invcat_1.
+            ELSEIF ls_vim-inv_cat = lc_invcat_6.
+              <fs_bsegsub>-xref3 = lc_invcat_2.
+            ELSEIF ls_vim-inv_cat = lc_invcat_7.
+              <fs_bsegsub>-xref3 = lc_invcat_3.
+            ELSEIF ls_vim-inv_cat = lc_invcat_8.
+              <fs_bsegsub>-xref3 = lc_invcat_4.
+            ENDIF.
+          ENDIF.
+        ENDLOOP.
+      ENDIF.
+    ENDIF.
+
+  ENDIF.
+
+* Inicio: ROCA - CVSM Incidencia 1000001570
+  DATA: ls_bseg  TYPE bseg,
+        ls_bkpf  TYPE bkpf,
+        lv_sgtxt TYPE bseg-sgtxt.
+
+  READ TABLE t_bkpf INTO ls_bkpf.
+
+  IF ls_bkpf-bukrs = '0492' AND ls_bkpf-blart = 'ZP'.
+    LOOP AT t_bseg INTO ls_bseg WHERE sgtxt IS NOT INITIAL.
+      lv_sgtxt = ls_bseg-sgtxt.
+      EXIT.
+    ENDLOOP.
+    IF sy-subrc = 0.
+      LOOP AT t_bseg INTO ls_bseg WHERE sgtxt IS INITIAL.
+        READ TABLE t_bsegsub WITH KEY tabix = sy-tabix.
+        IF sy-subrc = 0.
+          t_bsegsub-sgtxt = lv_sgtxt.
+          MODIFY t_bsegsub INDEX sy-tabix.
+        ENDIF.
+
+      ENDLOOP.
+    ENDIF.
+  ENDIF.
+* Fin: ROCA - CVSM Incidencia 1000001570
+
+* INI_STR_22.12.23 Sustitución de división en traspaso bancario
+
+  DATA: lv_cont TYPE i.
+* Obtener condiciones de sustitución
+  SELECT sign,opti AS option,low,high
+   INTO TABLE @DATA(rg_bukrs) FROM tvarvc
+   WHERE name = 'Z_TRAS_BANC_SOCI' " Sociedad
+     AND sign NE @space
+     AND opti NE @space.
+
+  SELECT sign,opti AS option,low,high
+  INTO TABLE @DATA(rg_blart) FROM tvarvc
+  WHERE name = 'Z_TRAS_BANC_CLDOC' " Clase de Documento
+    AND sign NE @space
+    AND opti NE @space.
+
+  IF rg_bukrs[] IS NOT INITIAL AND
+     rg_blart[] IS NOT INITIAL.
+
+    "Tratamos todas las líneas porque puede ser multisociedad
+    LOOP AT t_bkpf INTO ls_bkpf.
+
+      IF ls_bkpf-bukrs IN rg_bukrs AND
+         ls_bkpf-blart IN rg_blart.
+
+* Buscar/contar divisiones en las posiciones del documento tratado
+        LOOP AT t_bseg INTO ls_bseg WHERE bukrs = ls_bkpf-bukrs
+                                      AND belnr = ls_bkpf-belnr
+                                      AND gjahr = ls_bkpf-gjahr.
+          IF ls_bseg-gsber IS NOT INITIAL.
+            ADD 1 TO lv_cont.
+            DATA(lv_gsber) = ls_bseg-gsber.
+          ENDIF.
+        ENDLOOP.
+
+        CASE lv_cont. "Contador divisiones informadas en documento
+
+          WHEN '0'.
+* Buscar división del documento origen
+            DATA(lv_bktxt) = ls_bkpf-bktxt.
+
+            CALL FUNCTION 'RP_CHECK_DATE'
+              EXPORTING
+                date         = lv_bktxt(8)
+              EXCEPTIONS
+                date_invalid = 1
+                OTHERS       = 2.
+
+            IF sy-subrc NE 0.
+              DATA(lv_valid_date) = 'X'. "no es fecha
+            ENDIF.
+
+            IF lv_bktxt+8(1) = '-' AND
+               lv_valid_date IS INITIAL.
+
+              SELECT SINGLE zbukr,vblnr,valut INTO @DATA(ls_reguh)
+                FROM reguh
+                WHERE laufd = @lv_bktxt(8)
+                  AND laufi = @lv_bktxt+9(6).
+
+              IF sy-subrc EQ 0.
+                SELECT SINGLE gsber INTO lv_gsber FROM bseg
+                  WHERE bukrs = ls_reguh-zbukr
+                    AND belnr = ls_reguh-vblnr
+                    AND gjahr = ls_reguh-valut(4)
+                    AND gsber NE space.
+
+                IF sy-subrc EQ 0.
+* Asignar división a todas las posiciones
+                  LOOP AT t_bseg INTO ls_bseg WHERE bukrs = ls_bkpf-bukrs
+                                                AND belnr = ls_bkpf-belnr
+                                                AND gjahr = ls_bkpf-gjahr.
+                    IF ls_bseg-gsber IS INITIAL.
+                      READ TABLE t_bsegsub ASSIGNING FIELD-SYMBOL(<ls_bsegsub>) INDEX sy-tabix.
+                      IF sy-subrc EQ 0.
+                        <ls_bsegsub>-gsber = lv_gsber.
+                      ENDIF.
+                    ENDIF.
+                  ENDLOOP.
+                ENDIF.
+              ENDIF.
+            ENDIF.
+
+          WHEN '1'.
+* Asignar la misma división a la otra posición
+            LOOP AT t_bseg INTO ls_bseg WHERE bukrs = ls_bkpf-bukrs
+                                          AND belnr = ls_bkpf-belnr
+                                          AND gjahr = ls_bkpf-gjahr.
+              IF ls_bseg-gsber IS INITIAL.
+                READ TABLE t_bsegsub ASSIGNING <ls_bsegsub> INDEX sy-tabix.
+                IF sy-subrc EQ 0.
+                  <ls_bsegsub>-gsber = lv_gsber.
+                ENDIF.
+              ENDIF.
+            ENDLOOP.
+
+          WHEN OTHERS.
+        ENDCASE.
+
+      ENDIF.
+      CLEAR: lv_gsber,lv_bktxt,lv_valid_date.
+    ENDLOOP.
+  ENDIF.
+* FIN_STR_22.12.23
+
+**********************************************************************
+* INI STR REYNOS3 29.02.24
+  TYPES: BEGIN OF ty_doc,
+           shkzg TYPE shkzg,
+           gsber TYPE gsber,
+         END OF ty_doc.
+  DATA: lt_doc         TYPE STANDARD TABLE OF ty_doc,
+        ls_doc         TYPE ty_doc,
+        lt_bseg_aux    TYPE STANDARD TABLE OF bseg,
+        lt_bsegsub_aux TYPE STANDARD TABLE OF bseg_subst.
+
+* Verificamos que los rangos no sean vacíos
+  IF rg_bukrs[] IS NOT INITIAL AND
+       rg_blart[] IS NOT INITIAL.
+
+* Buscamos la cuenta para balance en la tvarvc
+* Generalmente 0000553000
+
+    SELECT SINGLE low
+      FROM tvarvc
+        INTO @DATA(lv_cuenta)
+          WHERE name = 'ZTRCM_TRAS_BANC_HKONT'
+            AND type = 'P'.
+
+    SELECT SINGLE low
+      FROM tvarvc
+        INTO @DATA(lv_destination)
+          WHERE name = 'ZTRCM_TRAS_BANC_DESTINATION'
+            AND type = 'P'.
+
+* Tratamos todas las líneas porque puede ser multisociedad
+    LOOP AT t_bkpf INTO ls_bkpf WHERE bukrs IN rg_bukrs
+                                  AND blart IN rg_blart.
+
+* Buscar/contar divisiones en las posiciones del documento tratado
+      LOOP AT t_bseg INTO ls_bseg WHERE bukrs = ls_bkpf-bukrs
+                                    AND belnr = ls_bkpf-belnr
+                                    AND gjahr = ls_bkpf-gjahr
+                                    AND gsber IS NOT INITIAL.
+
+        READ TABLE lt_doc WITH KEY gsber = ls_bseg-gsber
+                            TRANSPORTING NO FIELDS.
+
+        IF sy-subrc NE 0.
+          ls_doc-gsber = ls_bseg-gsber.
+          ls_doc-shkzg = ls_bseg-shkzg.
+
+          APPEND ls_doc TO lt_doc.
+        ENDIF.
+      ENDLOOP.
+
+* Verificamos que haya mas de una división
+      DESCRIBE TABLE lt_doc LINES DATA(lv_lines).
+      IF lv_lines GT 1 .
+
+* Copiamos los registros originales para la BAPI
+        lt_bseg_aux[] = t_bseg[].
+        lt_bsegsub_aux[] = t_bsegsub[].
+        DELETE lt_bseg_aux WHERE bukrs NE ls_bkpf-bukrs
+                             AND belnr NE ls_bkpf-belnr
+                             AND gjahr NE ls_bkpf-gjahr.
+
+* Leemos la división del haber para copiar en todos los regisros de la BSEG del documento original
+        READ TABLE lt_doc INTO DATA(lv_gsberh) WITH KEY shkzg = 'H'.
+        IF sy-subrc EQ 0.
+
+* Recorremos los documentos para sobrescribir la división y la cuenta en el debe
+          LOOP AT t_bseg ASSIGNING FIELD-SYMBOL(<fs_bseg_aux>) WHERE bukrs = ls_bkpf-bukrs
+                                                                 AND belnr = ls_bkpf-belnr
+                                                                 AND gjahr = ls_bkpf-gjahr.
+            READ TABLE t_bsegsub ASSIGNING FIELD-SYMBOL(<fs_bsegsub_aux>) WITH KEY tabix = sy-tabix.
+            <fs_bseg_aux>-gsber = lv_gsberh-gsber.
+            <fs_bsegsub_aux>-gsber = lv_gsberh-gsber.
+            IF <fs_bseg_aux>-shkzg EQ 'S'.
+              <fs_bsegsub_aux>-hkont = lv_cuenta.
+              <fs_bsegsub_aux>-lokkt = lv_cuenta.
+              CLEAR: <fs_bsegsub_aux>-hbkid, <fs_bsegsub_aux>-hktid.
+            ENDIF.
+
+          ENDLOOP.
+        ENDIF.
+
+* Terminamos con el documento original.
+**************************************************************************
+* INICIAMOS LA CREACION DEL SEGUNDO ASIENTO CONTABLE
+
+* Leemos la división del debe para copiar en todos los regisros de la BSEG del documento balance
+        READ TABLE lt_doc INTO DATA(lv_gsber_aux) WITH KEY shkzg = 'S'.
+        IF sy-subrc EQ 0.
+* Recorremos los documentos de la tabla auxiliar para sobrescribir la división y la cuenta en el haber
+          LOOP AT lt_bseg_aux ASSIGNING FIELD-SYMBOL(<fs_bseg_aux2>).
+            READ TABLE lt_bsegsub_aux ASSIGNING FIELD-SYMBOL(<fs_bsegsub_aux2>) WITH KEY tabix = sy-tabix.
+            <fs_bseg_aux2>-gsber = lv_gsber_aux-gsber.
+            <fs_bsegsub_aux2>-gsber = lv_gsber_aux-gsber.
+            IF <fs_bseg_aux2>-shkzg EQ 'H'.
+              <fs_bsegsub_aux2>-hkont = lv_cuenta.
+              CLEAR: <fs_bsegsub_aux2>-hbkid, <fs_bsegsub_aux2>-hktid.
+            ENDIF.
+          ENDLOOP.
+        ENDIF.
+* Empezamos a armar las estructuras de la BAPI BAPI_ACC_DOCUMENT_POST
+
+        DATA: ls_documentheader TYPE bapiache09,
+              lt_accountgl      TYPE re_t_bapiacgl09 WITH HEADER LINE,
+              lt_accountpayable TYPE re_t_bapiacap09,
+              ls_accountpayable TYPE bapiacap09,
+              lt_currencyamount TYPE re_t_bapiaccr09 WITH HEADER LINE,
+              lt_return         TYPE ty_t_bapiret2,
+
+              lv_itemno_acc     TYPE bapiacgl09-itemno_acc.
+
+
+        ls_documentheader-username   = sy-uname.            "Nombre del usuario
+        ls_documentheader-comp_code  = ls_bkpf-bukrs.       "Sociedad
+        ls_documentheader-doc_date   = ls_bkpf-budat.       "Fecha de documento en documento
+        ls_documentheader-pstng_date = ls_bkpf-budat.       "Fecha de contabilización en el documento
+        ls_documentheader-fisc_year  = ls_bkpf-gjahr.       "Ejercicio
+        ls_documentheader-fis_period = ls_bkpf-cpudt+4(2).  "Mes contable
+        ls_documentheader-doc_type   = ls_bkpf-blart.       "Clase de documento
+*        ls_documentheader-ref_doc_no = ls_bkpf-bktxt  .     "Número de documento de referencia (TRASPASO DE SALDO)
+        ls_documentheader-header_txt = ls_bkpf-bktxt  .
+
+        LOOP AT lt_bseg_aux INTO DATA(ls_bseg_aux).
+          CLEAR:lt_accountpayable, lt_accountgl, lt_currencyamount.
+
+          READ TABLE lt_bsegsub_aux INTO DATA(ls_bsegsub_aux2) WITH KEY tabix = sy-tabix.
+
+          lv_itemno_acc = ls_bseg_aux-buzei.
+
+*          MOVE: lv_itemno_acc TO ls_accountpayable-itemno_acc,
+*                ls_bsegsub_aux2-hkont TO ls_accountpayable-gl_account,
+*                ls_bseg_aux-lifnr TO ls_accountpayable-vendor_no,
+*                ls_bseg_aux-zfbdt TO ls_accountpayable-bline_date,
+*                ls_bsegsub_aux2-gsber TO ls_accountpayable-bus_area,
+*
+*                ls_bsegsub_aux2-sgtxt TO ls_accountpayable-item_text,
+*                ls_bseg_aux-zuonr TO ls_accountpayable-alloc_nmbr,
+*                ls_bseg_aux-mwskz TO ls_accountpayable-tax_code,
+*                ls_bseg_aux-zlsch TO ls_accountpayable-pymt_meth,
+*                ls_bseg_aux-zterm TO ls_accountpayable-pmnttrms,
+*
+*                ls_bseg_aux-bvtyp TO ls_accountpayable-partner_bk,
+*                ls_bseg_aux-hbkid TO ls_accountpayable-bank_id,
+*                ls_bseg_aux-prctr TO ls_accountpayable-profit_ctr,
+*                ls_bseg_aux-hktid TO ls_accountpayable-housebankacctid.
+*
+*          APPEND ls_accountpayable TO lt_accountpayable.
+
+          MOVE: lv_itemno_acc TO lt_accountgl-itemno_acc,
+          ls_bsegsub_aux2-gsber TO lt_accountgl-bus_area,
+          ls_bsegsub_aux2-hkont TO lt_accountgl-gl_account,
+          ls_bseg_aux-mwskz TO lt_accountgl-tax_code,
+          ls_bsegsub_aux2-sgtxt TO lt_accountgl-item_text,
+          ls_bseg_aux-valut TO lt_accountgl-value_date,
+          ls_bseg_aux-zuonr TO lt_accountgl-alloc_nmbr,
+          ls_bseg_aux-kostl TO lt_accountgl-costcenter,
+          ls_bseg_aux-vbund TO lt_accountgl-trade_id,
+
+          ls_bseg_aux-werks TO lt_accountgl-plant,
+          ls_bseg_aux-ebeln TO lt_accountgl-po_number,
+          ls_bseg_aux-ebelp TO lt_accountgl-po_item,
+          ls_bseg_aux-menge TO lt_accountgl-quantity,
+          ls_bseg_aux-meins TO lt_accountgl-base_uom,
+
+          ls_bseg_aux-erfmg TO lt_accountgl-entry_qnt,
+          ls_bseg_aux-erfme TO lt_accountgl-entry_uom,
+          ls_bseg_aux-bpmng TO lt_accountgl-po_pr_qnt,
+          ls_bseg_aux-bprme TO lt_accountgl-po_pr_uom,
+
+          ls_bseg_aux-zekkn TO lt_accountgl-serial_no,
+          ls_bseg_aux-bwkey TO lt_accountgl-val_area,
+          ls_bseg_aux-bwtar TO lt_accountgl-val_type,
+          ls_bseg_aux-prctr TO lt_accountgl-profit_ctr,
+          ls_bseg_aux-segment TO lt_accountgl-segment,
+
+          ls_bsegsub_aux2-hbkid TO lt_accountgl-housebankid,
+          ls_bsegsub_aux2-hktid TO lt_accountgl-housebankacctid.
+
+          APPEND lt_accountgl.
+
+
+          IF ls_bseg_aux-shkzg = 'H'.
+            lt_currencyamount-amt_doccur = ls_bseg_aux-wrbtr * -1.
+            lt_currencyamount-amt_doccur_long = ls_bseg_aux-wrbtr * -1.
+          ELSE.
+            lt_currencyamount-amt_doccur = ls_bseg_aux-wrbtr.
+            lt_currencyamount-amt_doccur_long = ls_bseg_aux-wrbtr.
+          ENDIF.
+          lt_currencyamount-itemno_acc = lv_itemno_acc.
+          lt_currencyamount-amt_base = ls_bseg_aux-txbfw.
+          lt_currencyamount-amt_base_long = ls_bseg_aux-txbfw.
+          lt_currencyamount-currency = ls_bkpf-waers.
+
+*Inicio Modificacion 1000029442 23/09/2025 VGMEZVZ
+          SELECT SINGLE currdec
+            FROM tcurx
+              INTO @DATA(lv_dec)
+                WHERE currkey = @ls_bkpf-waers.
+          IF sy-subrc EQ 0.
+            CASE lv_dec.
+              WHEN 0.
+                lt_currencyamount-amt_doccur = lt_currencyamount-amt_doccur * 100.
+                lt_currencyamount-amt_doccur_long = lt_currencyamount-amt_doccur_long * 100.
+                lt_currencyamount-amt_base = lt_currencyamount-amt_base * 100.
+                lt_currencyamount-amt_base_long = lt_currencyamount-amt_base_long * 100.
+              WHEN 1.
+                lt_currencyamount-amt_doccur = lt_currencyamount-amt_doccur * 10.
+                lt_currencyamount-amt_doccur_long = lt_currencyamount-amt_doccur_long * 10.
+                lt_currencyamount-amt_base = lt_currencyamount-amt_base * 10.
+                lt_currencyamount-amt_base_long = lt_currencyamount-amt_base_long * 10.
+              WHEN 2.
+              WHEN 3.
+                lt_currencyamount-amt_doccur = lt_currencyamount-amt_doccur / 10.
+                lt_currencyamount-amt_doccur_long = lt_currencyamount-amt_doccur_long / 10.
+                lt_currencyamount-amt_base = lt_currencyamount-amt_base / 10.
+                lt_currencyamount-amt_base_long = lt_currencyamount-amt_base_long / 10.
+              WHEN 4.
+                lt_currencyamount-amt_doccur = lt_currencyamount-amt_doccur / 100.
+                lt_currencyamount-amt_doccur_long = lt_currencyamount-amt_doccur_long / 100.
+                lt_currencyamount-amt_base = lt_currencyamount-amt_base / 100.
+                lt_currencyamount-amt_base_long = lt_currencyamount-amt_base_long / 100.
+              WHEN OTHERS.
+            ENDCASE.
+          ENDIF.
+*Fin Modificacion 1000029442 23/09/2025 VGMEZVZ
+          APPEND lt_currencyamount.
+
+        ENDLOOP.
+
+* LLamamos a la BAPI
+        CALL FUNCTION 'BAPI_ACC_DOCUMENT_POST' DESTINATION lv_destination
+          EXPORTING
+            documentheader = ls_documentheader
+*           customercpd    =
+*           contractheader =
+*  IMPORTING
+*           obj_type       =
+*           obj_key        =
+*           obj_sys        =
+          TABLES
+            accountgl      = lt_accountgl
+*           accountreceivable =
+*           accountpayable = lt_accountpayable
+*           accounttax     =
+            currencyamount = lt_currencyamount
+*           criteria       =
+*           valuefield     =
+*           extension1     =
+            return         = lt_return
+*           paymentcard    =
+*           contractitem   =
+*           extension2     =
+*           realestate     =
+*           accountwt      =
+          .
+* Verificamos resultado de la BAPI
+        IF sy-subrc EQ 0.
+          CALL FUNCTION 'BAPI_TRANSACTION_COMMIT' DESTINATION lv_destination
+            EXPORTING
+              wait = abap_true.
+        ELSE.
+          CALL FUNCTION 'BAPI_TRANSACTION_ROLLBACK' DESTINATION lv_destination.
+        ENDIF.
+
+* TERMINAMOS CON LA CREACION DEL ASIENTO NUEVO DE BALANCE
+
+      ENDIF.
+      CLEAR lt_doc.
+      REFRESH lt_doc.
+    ENDLOOP.
+  ENDIF.
+
+
+**************************************************************************
+* ACA ARRANCA LA PARTE DE LA SUSTITUCION DEL TEXTO EN TODAS LAS POSICIONES DE LAS TRANSFERENCIAS
+* Busco el texto a agregar en las posiciones
+  SELECT SINGLE low
+  FROM tvarvc
+    INTO @DATA(lv_text)
+      WHERE name EQ 'ZCM_TEXT_BELNR_ZX'
+        AND type EQ 'P'.
+
+* Continúo sólo si encunto el texto en la STVARV
+  IF sy-subrc EQ 0.
+
+    CLEAR ls_bkpf.
+* Recorro los documentos de clase "ZX" que nos interesa modificar
+    LOOP AT t_bkpf INTO ls_bkpf
+                   WHERE blart EQ 'ZX'.
+
+* Recorro las posiciones del documento tratado
+      LOOP AT t_bseg INTO ls_bseg WHERE bukrs = ls_bkpf-bukrs
+                                    AND belnr = ls_bkpf-belnr
+                                    AND gjahr = ls_bkpf-gjahr.
+* Busco los campos auxiliares, y modifico el texto.
+        READ TABLE t_bsegsub ASSIGNING <fs_bsegsub> WITH KEY tabix = sy-tabix.
+        <fs_bsegsub>-sgtxt = lv_text.
+
+      ENDLOOP.
+
+    ENDLOOP.
+  ENDIF.
+* FIN STR REYNOS3 29.02.24
+**********************************************************************
+
+*** 1000006998 Modificación 19/03/2024 MLCRIS3 Ini.
+  IF cl_feature_toggle=>is_active( iv_toggle_id = lc_toggle_akont ) = abap_true.
+    IF sy-tcode <> 'MIRO' OR ( sy-tcode = 'MIRO' AND sy-ucomm <> 'PB' ).
+      CLEAR lv_memory.
+      lv_memory = |ZVIM_AKONT{ sy-uname }{ sy-datum }|.
+      IMPORT lv_docid = lv_docid FROM MEMORY ID lv_memory.
+      IF sy-subrc = 0.
+        FREE MEMORY ID lv_memory.
+
+        SELECT SINGLE docid,lifnr,zakont FROM /opt/vim_1head
+        INTO @DATA(ls_head)
+        WHERE docid = @lv_docid.
+        IF sy-subrc = 0 AND ls_head-zakont IS NOT INITIAL.
+*** 1000028026 Modificación 15/07/2025 MLCRIS3 Ini.
+          IF t_bkpf[] IS NOT INITIAL.
+            ls_bkpf = t_bkpf[ 1 ].
+            SELECT SINGLE land1 FROM t001 INTO @DATA(lv_land1) WHERE bukrs = @ls_bkpf-bukrs.
+            IF sy-subrc <> 0.
+              CLEAR lv_land1.
+            ENDIF.
+          ENDIF.
+*** 1000028026 Modificación 15/07/2025 MLCRIS3 Fin.
+          LOOP AT t_bseg ASSIGNING <fs_bseg> WHERE lifnr = ls_head-lifnr.
+            lv_tabix = sy-tabix.
+*** 1000028026 Modificación 15/07/2025 MLCRIS3 Ini.
+            IF lv_land1 = lc_gt AND <fs_bseg>-pswsl <> lc_gtq AND <fs_bseg>-pswsl <> space.
+              CONTINUE.
+            ELSE.
+*** 1000028026 Modificación 15/07/2025 MLCRIS3 Fin.
+              ASSIGN t_bsegsub[ lv_tabix ] TO <fs_bsegsub>.
+              IF sy-subrc = 0.
+                <fs_bsegsub>-saknr = ls_head-zakont.
+                <fs_bsegsub>-hkont = ls_head-zakont.
+              ENDIF.
+*** 1000028026 Modificación 15/07/2025 MLCRIS3 Ini.
+            ENDIF.
+*** 1000028026 Modificación 15/07/2025 MLCRIS3 Fin.
+          ENDLOOP.
+        ENDIF.
+
+      ENDIF.
+    ENDIF.
+  ENDIF.
+*** 1000006998 Modificación 19/03/2024 MLCRIS3 Fin.
+
+*INI 5000003490: Crear campo interlocutor ZZ_VPTNR JOSEPHH
+  LOOP AT t_bseg INTO DATA(ls_bseg_vpntr).
+
+    ASSIGN COMPONENT 'ZZ1_VPTNR_COB' OF STRUCTURE t_bsegsub[ tabix = sy-tabix ] TO FIELD-SYMBOL(<lv_vptnr>).
+    IF sy-subrc = 0.
+      <lv_vptnr> = ls_bseg_vpntr-vptnr.
+    ENDIF.
+
+* INI - 5000004113: ERROR PASE APTES PRELIMINAR(2º  DIA) - MCCHRI5 - 25.09.2024
+    IF ls_bseg_vpntr-zz_bilkt_cob IS INITIAL.
+
+      SELECT SINGLE ktopl
+        FROM t001
+        WHERE bukrs = @ls_bseg_vpntr-bukrs
+        INTO  @DATA(lv_ktopl).
+
+      SELECT SINGLE bilkt
+        FROM ska1
+        WHERE ktopl = @lv_ktopl
+          AND saknr = @ls_bseg_vpntr-hkont
+        INTO @DATA(lv_bilkt).
+
+      IF sy-subrc = 0.
+
+        DATA(lv_zz_bilkt_cob) = lv_bilkt.
+        SHIFT lv_zz_bilkt_cob LEFT DELETING LEADING '0'.
+
+        ASSIGN COMPONENT 'ZZ_BILKT_COB' OF STRUCTURE t_bsegsub[ tabix = sy-tabix ] TO FIELD-SYMBOL(<lv_zzbilkt_cob>).
+        IF sy-subrc = 0.
+          <lv_zzbilkt_cob> = lv_zz_bilkt_cob.
+        ENDIF.
+
+      ENDIF.
+
+    ENDIF.
+
+    IF ls_bseg_vpntr-zz_cartera_cob IS INITIAL.
+
+      SELECT SINGLE cartera
+        FROM zco001
+        WHERE zz0001 = @ls_bseg_vpntr-zz0001
+          AND bukrs  = @ls_bseg_vpntr-bukrs
+        INTO @DATA(lv_cartera).
+
+      IF sy-subrc = 0.
+
+        ASSIGN COMPONENT 'ZZ_CARTERA_COB' OF STRUCTURE t_bsegsub[ tabix = sy-tabix ] TO FIELD-SYMBOL(<lv_zzcartera_cob>).
+        IF sy-subrc = 0.
+          <lv_zzcartera_cob> = lv_cartera.
+        ENDIF.
+
+      ENDIF.
+    ENDIF.
+* FIN - 5000004113: ERROR PASE APTES PRELIMINAR(2º  DIA) - MCCHRI5 - 25.09.2024
+
+  ENDLOOP.
+*FIN 5000003490: Crear campo interlocutor ZZ_VPTNR JOSEPHH
+
+*** ID215 Modificación 19/06/2026 MLCRIS3 Ini.
+**Inicio Modificacion 7000001428 12/09/2025 VGMEZVZ
+*  REFRESH lt_set_lines_basic.
+*  CALL FUNCTION 'G_SET_FETCH'
+*    EXPORTING
+*      setnr            = '0000ZMAPF_DETRACCION_1'
+*      no_titles        = lv_titles
+*    TABLES
+*      formula_lines    = lt_formula_lines
+*      set_lines_basic  = lt_set_lines_basic
+*      set_lines_data   = lt_set_lines_data
+*      set_lines_multi  = lt_set_lines_multi
+*      set_lines_single = lt_set_lines_single
+*    EXCEPTIONS
+*      no_authority     = 1
+*      set_is_broken    = 2
+*      set_not_found    = 3
+*      OTHERS           = 4.
+*  IF sy-subrc <> 0.
+*    MESSAGE ID sy-msgid TYPE sy-msgty NUMBER sy-msgno
+*    WITH sy-msgv1 sy-msgv2 sy-msgv3 sy-msgv4.
+*  ENDIF.
+*  CLEAR wa_BUKRS1.
+*  REFRESH rg_BUKRS1.
+*  LOOP AT lt_set_lines_basic INTO wa_set_lines_basic.
+*    wa_BUKRS1-sign = 'I'.
+*    wa_BUKRS1-option = 'BT'.
+*    wa_BUKRS1-low = wa_set_lines_basic-from.
+*    wa_BUKRS1-high = wa_set_lines_basic-to.
+*    APPEND wa_BUKRS1 TO rg_BUKRS1.
+*  ENDLOOP.
+*  READ TABLE t_bkpf INTO ls_bkpf.
+*  IF ls_bkpf-bukrs IN rg_bukrs1.
+*    LOOP AT t_bseg ASSIGNING FIELD-SYMBOL(<fs_detraccion>) WHERE zlsch = '0'.
+*      ASSIGN ('(SAPLFWTG)X_WITH_ITEM[]') TO <lt_with_item>.
+*      IF sy-subrc EQ 0.
+*        CLEAR: lv_buzei.
+*        lv_buzei = <fs_detraccion>-qsznr+3(3).
+*        IF <lt_with_item> IS NOT INITIAL.
+*          LOOP AT <lt_with_item> ASSIGNING <ls_with_buf>.
+*            IF <ls_with_buf>-buzei = lv_buzei.
+*              CLEAR: <ls_with_buf>-wt_qsshh , <ls_with_buf>-wt_qsshb.
+*            ENDIF.
+*          ENDLOOP.
+*        ENDIF.
+*      ENDIF.
+*    ENDLOOP.
+*  ENDIF.
+**Fin Modificacion 7000001428 12/09/2025 VGMEZVZ
+*** ID215 Modificación 19/06/2026 MLCRIS3 Fin.
+
+ENDFUNCTION.
+
+Funcion 1120 PRO 
+FUNCTION zfi_bte_00001120_mex.
+*"----------------------------------------------------------------------
+*"*"Interfase local
+*"  IMPORTING
+*"     VALUE(I_BKDF) TYPE  BKDF OPTIONAL
+*"  TABLES
+*"      T_BKPF STRUCTURE  BKPF
+*"      T_BSEG STRUCTURE  BSEG
+*"      T_BKPFSUB STRUCTURE  BKPF_SUBST
+*"      T_BSEGSUB STRUCTURE  BSEG_SUBST
+*"      T_BSEC STRUCTURE  BSEC OPTIONAL
+*"  CHANGING
+*"     REFERENCE(I_BKDFSUB) TYPE  BKDF_SUBST OPTIONAL
+*"----------------------------------------------------------------------
+* Control de modificaciones:
+*
+* MOD 0001: 16/05/2016 - Deloitte.
+* Por requerimiento funcional de Mapfre, en el cálculo de retenciones de Paraguay,
+* si el importe de la suma de todas las facturas de un proveedor incluídas en la propuesta
+* superan el límite de importe pagado en el mes, debe retenerse en todas las facturas, no solo
+* a partir de la factura en la cual se supera dicho límite.
+*
+* MOD 0002: 26.06.2017.
+* Por requerimiento del SII, es necesaria la llamada a una nueva BTE
+* creada para la asignación de la cuenta contable según la aseguradora de ISH.
+* Lo que vamos a hacer es llamar desde esta función a la la nueva BTE definida,
+* ya que no se permite la parametrización de ambas en el mismo proceso.
+* Incluimos la llamada al principio, ya que posteriormente esta función realiza unos chequeos
+* y si no los cumple sale de la función y no llega a pasar por la nueva lógica.
+*
+* MOD 08/02/2018. Añadido inserción con información del pedido en tabla ZFI_CERT_ARG_HIS
+*  para enviar los certificados de pago a Argentina (en caso de sociedad argentina).
+*"----------------------------------------------------------------------
+*Inicio Modificacion 05.10.2016 Deloitte
+** MOD 0001 - BEGIN INS.
+*  TYPES:
+*    BEGIN OF t_cum_amount,     " Importes acumulados.
+*      lifnr LIKE regup-lifnr,
+*      monat LIKE bkpf-monat,
+*      dmbtr LIKE regup-dmbtr,
+*      wrbtr LIKE regup-wrbtr,
+*    END OF t_cum_amount.
+** MOD 0001 - END INS.
+  TYPES:
+    BEGIN OF typ_acum_base,"Acumulado Base Imponible
+      lifnr LIKE regup-lifnr,
+      monat LIKE bkpf-monat,
+      hwbas LIKE bseg-hwbas,
+      fwbas LIKE bseg-fwbas,
+    END OF typ_acum_base,
+
+    BEGIN OF typ_acum_base_doc,"Acumulado Base Imponible Proveedor/Ejer/Perio/Documento
+      lifnr LIKE regup-lifnr,
+      gjahr LIKE bseg-gjahr,
+      monat LIKE bkpf-monat,
+      belnr LIKE bseg-belnr,
+      hwbas LIKE bseg-hwbas,
+      fwbas LIKE bseg-fwbas,
+    END OF typ_acum_base_doc,
+
+    BEGIN OF typ_bseg,
+      bukrs TYPE bseg-bukrs,
+      belnr TYPE bseg-belnr,
+      gjahr TYPE bseg-gjahr,
+      buzei TYPE bseg-buzei,
+      hwbas TYPE bseg-hwbas,
+      fwbas TYPE bseg-fwbas,
+*Inicio Modificacion 08/11/2016 Deloitte
+      lifnr TYPE bseg-lifnr,
+*Fin Modificacion 08/11/2016 Deloitte
+*Inicio Mod. 30.12.2021 Deloitte
+      zschl TYPE bseg-zlsch,
+*Fin Mod. 30.12.2021 Deloitte
+    END OF typ_bseg.
+*Fin Modificacion 05.10.2016 Deloitte
+
+  DATA: ls_bsik         TYPE bsik,
+        ls_bkpf         TYPE bkpf,
+        lv_zzc13        TYPE bseg-zzc13,
+        lv_index        TYPE sy-tabix,
+        lv_lifnr        TYPE bseg-lifnr,
+        lv_wrbtr        TYPE bseg-wrbtr,
+        ls_bseg         TYPE bseg,
+        lt_ctes         TYPE TABLE OF zctes,
+        ls_ctes         TYPE zctes,
+        r_blart         TYPE RANGE OF bkpf-blart,
+        r_via           TYPE RANGE OF bseg-zlsch,
+        lr_blart        LIKE LINE OF r_blart,
+        lr_via          LIKE LINE OF r_via,
+        lv_hkont        TYPE bseg-hkont,
+        lt_int_t01      TYPE TABLE OF zage_int_t01,
+        ls_int_t01      TYPE zage_int_t01.
+
+
+
+
+  CONSTANTS: lc_molga    TYPE zage_int_t01-molga VALUE '32',
+             lc_opera    TYPE zage_int_t01-zoperacion VALUE '0016',
+             lc_i        TYPE char1 VALUE 'I',
+             lc_eq       TYPE char2 VALUE 'EQ'.
+
+* *** INICIO MODIFICACIÓN - Deloitte 31.03.2016 ***
+* Constantes
+  CONSTANTS:
+    lc_pag_aut    TYPE blart      VALUE 'ZP',
+    lc_wt_withcd  TYPE wt_withcd  VALUE 'I1',
+    lc_bukrs_py   TYPE bukrs      VALUE '0233',
+    lc_cprog      TYPE sycprog    VALUE 'SAPF110S',
+    lc_name       TYPE rvari_vnam VALUE 'Z_FI_AP_BTE00001830',
+    lc_type       TYPE rsscr_kind VALUE 'P',
+    lc_dash                       VALUE '-',
+*Inicio Modificacion 05.10.2016 Deloitte
+    lc_impuesto   TYPE bseg-buzid VALUE 'T',
+*Fin Modificacion 05.10.2016 Deloitte
+*Inicio Modificacion ticket 1000072592 LMRAUL9 30/12/2021
+    lc_0117       TYPE bukrs      VALUE '0117',
+    lc_ar         TYPE land1      VALUE 'AR'.
+*Fin Modificacion ticket 1000072592 LMRAUL9 30/12/2021
+
+
+  DATA:
+*   Variables
+    l_count        TYPE i,
+*Inicio Modificacion 05.10.2016 Deloitte
+*    l_dmbtr        TYPE dmbtr,
+*    l_wrbtr        TYPE wrbtr,
+    lv_hwbas       TYPE bseg-hwbas,
+    lv_fwbas       TYPE bseg-fwbas,
+    lv_dmbtr_f110  TYPE dmbtr,
+    lv_wrbtr_f110  TYPE wrbtr,
+*Fin Modificacion 05.10.2016 Deloitte
+    l_top_amnt_c   TYPE tvarv_val,
+    l_top_amnt     TYPE dmbtr,
+    l_laufd        TYPE laufd,
+    l_laufi	       TYPE laufi,
+*   Estructuras
+    ls_bkpfsub   TYPE bkpf_subst,
+    ls_regup     TYPE regup,
+*Inicio Modificacion 05.10.2016 Deloitte
+*    ls_zfi80     TYPE zfi80,
+    ls_zfi85     TYPE zfi85,
+*Fin Modificacion 05.10.2016 Deloitte
+    ls_lfbw      TYPE lfbw,
+    ls_with_item TYPE with_item,
+    ls_zfi84     TYPE zfi84,
+*   Tablas
+    lt_key_regup    TYPE TABLE OF string,
+    lt_regup        TYPE TABLE OF regup,
+*Inicio Modificacion 05.10.2016 Deloitte
+*    lt_zfi80        TYPE TABLE OF zfi80,
+    lt_zfi85        TYPE TABLE OF zfi85,
+*Fin Modificacion 05.10.2016 Deloitte
+    lt_lfbw         TYPE TABLE OF lfbw,
+    lt_with_item    TYPE TABLE OF with_item,
+    lt_zfi84        TYPE TABLE OF zfi84,
+    ls_with_itemx   TYPE with_itemx.  " Añadido por  JLM- 09/05/2016 para recuperar datos de retenciones del documento actual.
+
+*Inicio Modificacion 05.10.2016 Deloitte
+** MOD 0001 - BEGIN INS.
+*  DATA: lt_cum_amount TYPE TABLE OF t_cum_amount,
+*        ls_cum_amount LIKE LINE OF lt_cum_amount.
+** MOD 0001 - END INS.
+  DATA: lt_acum_base     TYPE TABLE OF typ_acum_base,
+        ls_acum_base     TYPE typ_acum_base,
+        lt_acum_base_doc TYPE TABLE OF typ_acum_base_doc,
+        ls_acum_base_doc TYPE typ_acum_base_doc,
+        lt_bseg          TYPE TABLE OF typ_bseg,
+        wa_bseg          TYPE typ_bseg,
+*Fin Modificacion 05.10.2016 Deloitte
+* *** FIN MODIFICACIÓN - Deloitte 31.03.2016 ***
+*Inicio Modificacion 08/11/2016 Deloitte
+        lt_bseg_aux      TYPE TABLE OF typ_bseg,
+        wa_bseg_aux      TYPE typ_bseg.
+*Inicio Modificacion 08/11/2016 Deloitte
+
+
+* JAMARI2 Incidencia: 1000031500 - Actual parametros en document  17.02.2016 12:51:32 - INI
+  DATA: lv_sgtxt        TYPE bseg-sgtxt.
+* JAMARI2 Incidencia: 1000031500 - Actual parametros en document  17.02.2016 12:51:32 - FIN
+
+* Inicio modificación GCC 28-02-2017 (añadida parte informar cartera de inversión AF)
+  DATA: l_zzc04_o TYPE aufk-zzc04_o,
+*        wa_anla  LIKE anla,
+*        wa_anlz  LIKE anlz ,
+*        wa_aufk  LIKE aufk ,
+*        wa_aufkv  TYPE aufkv,
+*        wa_bseg  LIKE bseg ,
+*        sy_tabix LIKE sy-tabix,
+*        ls_xbseg TYPE  bseg,
+*        last_buzei     LIKE bseg-buzei,
+*        lt_fields    TYPE STANDARD TABLE OF ddfldnam WITH HEADER LINE,
+*        lt_return    TYPE STANDARD TABLE OF bapiret2,
+        l_bseg    LIKE bseg,
+*        l_bseg2   LIKE bseg,
+        lv_tabix  TYPE sy-tabix.
+
+* Inicio modificación ABELLOT 08/02/2018 guardar información de pagos en tabla para certificado argentina
+  DATA: lv_land1 TYPE land1,
+        ls_zfi_cert_arg_his TYPE zfi_cert_arg_his.
+* Fin modificación ABELLOT 08/02/2018 guardar información de pagos en tabla para certificado argentina
+
+  FIELD-SYMBOLS: <fs_bseg> TYPE bseg_subst.
+
+* Ini LCa - 5000012519: error contabilización sociedad0028
+  DATA wa_gsber TYPE bseg.
+*  IF sy-uname EQ 'LMRAUL9'.
+*  WHILE 1 = 1.
+*
+*    ENDWHILE.
+*    ENDIF.
+
+*INI MOD CCMIGU5 - Deloitte - 14/08/2026 - 1000035641 problema retención Argentina
+  TYPES:BEGIN OF typ_tvarvc,
+          sign   TYPE tvarvc-sign,
+          opti   TYPE tvarvc-opti,
+          low    TYPE tvarvc-low,
+          high   TYPE tvarvc-high,
+        END OF typ_tvarvc.
+
+  CONSTANTS: c_f110 TYPE string VALUE 'SAPF110S',
+             c_7    TYPE bseg-zlsch VALUE '7'.
+
+  FIELD-SYMBOLS: <fs_detraccion> LIKE LINE OF t_bseg,
+                 <lt_with_item> TYPE ANY TABLE,
+                 <ls_with_buf>  TYPE with_itemx.
+
+  DATA: ls_bseg_aux TYPE bseg,
+        ls_bkpf_aux TYPE bkpf,
+        lv_dmbtr TYPE bseg-dmbtr,
+        lv_pswbt TYPE bseg-pswbt,
+        lv_dmbe2 TYPE bseg-dmbe2,
+        ls_bseg_aux1 TYPE bseg.
+
+  DATA: lt_tvarvc TYPE TABLE OF typ_tvarvc,
+        ls_tvarvc TYPE typ_tvarvc.
+
+  RANGES: rt_bukrs FOR bseg-bukrs.
+
+  DATA: wa_bukrs LIKE LINE OF rt_bukrs,
+        lv_ok TYPE boolean,
+        lv_buzei TYPE bseg-buzei.
+
+  SELECT SINGLE land1
+    FROM t001
+    INTO lv_land1
+    WHERE bukrs = t_bkpf-bukrs.
+
+  IF lv_land1 = 'AR' AND sy-cprog EQ c_f110 .
+
+    READ TABLE t_bseg
+    INTO ls_bseg
+    WITH KEY zlsch = c_7.
+
+    IF sy-subrc EQ 0.
+
+
+      LOOP AT t_bseg ASSIGNING <fs_detraccion> WHERE zlsch = c_7.
+
+        ASSIGN ('(SAPLFWTG)X_WITH_ITEM[]') TO <lt_with_item>.
+
+        IF sy-subrc EQ 0.
+          CLEAR: lv_buzei.
+
+          lv_buzei = <fs_detraccion>-buzei. "qsznr+3(3).
+
+          IF <lt_with_item> IS NOT INITIAL.
+
+            LOOP AT <lt_with_item> ASSIGNING <ls_with_buf>.
+              IF <ls_with_buf>-buzei = lv_buzei.
+                CLEAR: <ls_with_buf>-wt_qsshh,
+                       <ls_with_buf>-wt_qsshb.
+              ENDIF.
+            ENDLOOP.
+
+          ENDIF.
+        ENDIF.
+
+      ENDLOOP.
+
+    ENDIF.
+
+  ENDIF.
+*FIN MOD CCMIGU5 - Deloitte - 14/08/2026 - 1000035641 problema retención Argentina
+
+  IF t_bkpf-bukrs = '0028'.
+    CALL FUNCTION 'FI_SUBSTITUTION_DOC'
+      TABLES
+        io_xbseg = t_bseg
+        io_xbkpf = t_bkpf.
+
+    LOOP AT t_bsegsub ASSIGNING <fs_bseg>.
+      IF <fs_bseg>-gsber IS INITIAL.
+        READ TABLE t_bseg INTO wa_gsber WITH KEY hkont = <fs_bseg>-hkont.
+        IF sy-subrc EQ 0.
+          <fs_bseg>-gsber = wa_gsber-gsber.
+        ENDIF.
+      ENDIF.
+    ENDLOOP.
+  ENDIF.
+* Fin LCa - 5000012519: error contabilización sociedad0028
+
+*Begin of modification MOD 0002 26.06.2017 - SII
+  "Llamamos al módulo de funciones que tendrá la lógica necesaria
+  " para la BTE de ISH. Que modificará la cuenta contable en función
+  " de la aseguradora de la facturación.
+  CALL FUNCTION 'ZISH_BTE_00001120_SII'
+    EXPORTING
+      i_bkdf    = i_bkdf
+    TABLES
+      t_bkpf    = t_bkpf[]
+      t_bseg    = t_bseg[]
+      t_bkpfsub = t_bkpfsub[]
+      t_bsegsub = t_bsegsub[]
+      t_bsec    = t_bsec[]
+    CHANGING
+      i_bkdfsub = i_bkdfsub.
+
+*End of modification MOD 0002 26.06.2017 - SII
+
+  IF ( t_bkpf-bukrs = '0117' OR t_bkpf-bukrs = '0121' OR t_bkpf-bukrs = '0125'   OR
+       t_bkpf-bukrs = '0129' OR t_bkpf-bukrs = '0431' OR t_bkpf-bukrs = 'F002' ) AND
+     ( t_bkpf-blart = 'ZP' OR t_bkpf-blart = 'ZV' ).
+
+    CALL FUNCTION 'ZFI_ACUMULADO_CABA'
+      TABLES
+        t_bkpf = t_bkpf
+        t_bseg = t_bseg.
+
+  ENDIF.
+
+  "Modificación del campo cobertura para Ecuador
+  IF t_bkpf-blart = 'AF' AND t_bkpf-bukrs = '0469'.
+    LOOP AT t_bsegsub ASSIGNING <fs_bseg> WHERE zzc01 = space.
+      <fs_bseg>-zzc01 = 'GENNL'.
+    ENDLOOP.
+  ENDIF.
+
+  IF t_bkpf-blart = 'AF' AND
+   (   t_bkpf-bukrs = '0003' OR t_bkpf-bukrs = '0422' OR t_bkpf-bukrs = '0423' OR t_bkpf-bukrs = '0467'
+    OR t_bkpf-bukrs = 'A365' OR t_bkpf-bukrs = '0002' OR t_bkpf-bukrs = '0421' OR t_bkpf-bukrs = '0523' ).
+    LOOP AT t_bseg INTO l_bseg WHERE aufnr NE ' '.
+      lv_tabix = sy-tabix.
+*      IF l_bseg-hkont+0(2) EQ '68'.
+      SELECT SINGLE zzc04_o
+        FROM aufk
+        INTO l_zzc04_o
+        WHERE aufnr = l_bseg-aufnr.
+      READ TABLE t_bsegsub INDEX lv_tabix.
+      IF sy-subrc = 0.
+        t_bsegsub-zzc04  = l_zzc04_o.
+        MODIFY t_bsegsub INDEX lv_tabix.
+      ENDIF.
+*      ENDIF.
+    ENDLOOP.
+*    LOOP AT t_bseg INTO l_bseg WHERE aufnr EQ ' '.
+*      lv_tabix = sy-tabix.
+*      SELECT SINGLE * FROM anlz
+*            INTO wa_anlz
+*            WHERE bukrs EQ t_bkpf-bukrs AND
+*                  anln1 EQ l_bseg-anln1 AND
+*                  anln2 EQ l_bseg-anln2 AND
+*                  bdatu >= t_bkpf-budat AND
+*                  adatu <= t_bkpf-budat.
+*      "Seleccionamos el maestro del activo para obtener asi la cartera de inversión (ORD44)
+*      SELECT SINGLE * FROM anla
+*        INTO wa_anla
+*        WHERE bukrs EQ t_bkpf-bukrs   AND
+*              anln1 EQ l_bseg-anln1 AND
+*              anln2 EQ l_bseg-anln2.
+*      IF sy-subrc EQ 0 AND wa_anlz-caufn IS NOT INITIAL.
+*        "Una vez seleccionada la orden (EAUFN) que tienen y la cartera que tiene ese activo se comprueba la coherncia con la
+*        "tabla aufk,
+*        lv_tabix = lv_tabix - 1.
+*        READ TABLE t_bsegsub WITH KEY tabix = lv_tabix.
+*        IF sy-subrc = 0.
+**          t_bsegsub-aufnr  = wa_anlz-caufn.
+*          t_bsegsub-zzc04  = wa_anla-ord44.
+*          MODIFY t_bsegsub INDEX lv_tabix.
+*        ENDIF.
+*        SELECT SINGLE * FROM aufk
+*              INTO wa_aufk
+*              WHERE aufnr = wa_anlz-caufn .
+*        CALL FUNCTION 'K_ORDER_READ'
+*          EXPORTING
+*            aufnr     = wa_anlz-caufn
+*          IMPORTING
+*            i_aufkv   = wa_aufkv
+*          EXCEPTIONS
+*            not_found = 1
+*            OTHERS    = 2.
+*        IF sy-subrc EQ 0.
+*          "Solo actualizamos el maestro si la cartera de inversión a cambiado
+*          IF wa_aufkv-zzc04_o NE wa_anla-ord44.
+*            CLEAR lt_fields.
+*            lt_fields = 'ZZC04_O'.
+*            APPEND lt_fields.
+*            wa_aufkv-zzc04_o = wa_anla-ord44.
+*            "Se Actualiza el maestro con la cartera de inversión
+*            CALL FUNCTION 'KAUF_ORDER_CHANGE_BAPIFIELDS'
+*              EXPORTING
+*                i_order          = wa_aufkv-aufnr
+*                i_aufk_new       = wa_aufkv
+*                i_flag_testrun   = space
+*                i_flag_save      = 'X'
+*              TABLES
+*                fields_to_change = lt_fields
+*                return           = lt_return
+*              EXCEPTIONS
+*                read_error       = 1
+*                write_error      = 2
+*                OTHERS           = 3.
+*          ENDIF.
+*        ENDIF.
+*      ENDIF.
+*    ENDLOOP.
+  ENDIF.
+* Fin modificación GCC 28-02-2017 (añadida parte informar cartera de inversión AF)
+
+  READ TABLE t_bkpf INTO ls_bkpf INDEX 1.
+  IF sy-subrc <> 0.
+    RETURN.
+  ENDIF.
+**********************************************************************
+
+***********************************************************************
+************* BEGIN - JMARCOS5 - 27.12.2018 -     IFRS16 **************
+***********************************************************************
+
+  DATA: lt_bkpf_t    TYPE bkpf_t,
+        lt_bseg_t    TYPE bseg_t,
+        lt_bkpfsub_t TYPE bkpf_subst_t,
+        lt_bsegsub_t TYPE bseg_subst_t,
+        lt_bsec_t    TYPE bsec_t.
+
+  REFRESH: lt_bkpf_t,
+           lt_bseg_t,
+           lt_bkpfsub_t,
+           lt_bsegsub_t,
+
+           lt_bsec_t.
+
+  lt_bkpf_t[]    = t_bkpf[].
+  lt_bseg_t[]    = t_bseg[].
+  lt_bkpfsub_t[] = t_bkpfsub[].
+  lt_bsegsub_t[] = t_bsegsub[].
+  lt_bsec_t[]    = t_bsec[].
+
+  CALL METHOD zcl_fi_ifrs_changes=>acc_document_ifrs16_subst
+    EXPORTING
+      i_bkdf     = i_bkdf
+    CHANGING
+      et_bkpf    = lt_bkpf_t
+      et_bseg    = lt_bseg_t
+      et_bkpfsub = lt_bkpfsub_t
+      et_bsegsub = lt_bsegsub_t
+      et_bsec    = lt_bsec_t
+      e_bkdfsub  = i_bkdfsub.
+
+
+  REFRESH:  t_bkpf,
+            t_bseg,
+            t_bkpfsub,
+            t_bsegsub,
+            t_bsec.
+
+  t_bkpf[]    = lt_bkpf_t[].
+  t_bseg[]    = lt_bseg_t[].
+  t_bkpfsub[] = lt_bkpfsub_t[].
+  t_bsegsub[] = lt_bsegsub_t[].
+  t_bsec[]    = lt_bsec_t[].
+
+***********************************************************************
+************** END - JMARCOS5 - 27.12.2018 -       IFRS16 ***************
+***********************************************************************
+
+* *** INICIO MODIFICACIÓN - Deloitte 31.03.2016 ***
+* Obtiene importe límite de la tabla constantes
+  SELECT SINGLE low
+    FROM tvarvc
+    INTO l_top_amnt_c
+    WHERE name = lc_name AND
+          type = lc_type.
+  l_top_amnt = l_top_amnt_c.
+
+* Obtiene la fecha y el identificador del pago
+  READ TABLE t_bkpfsub
+    INTO ls_bkpfsub
+    INDEX 1.
+  SPLIT ls_bkpfsub-bktxt
+    AT lc_dash
+    INTO TABLE lt_key_regup.
+  READ TABLE lt_key_regup
+    INTO l_laufd
+    INDEX 1.
+  READ TABLE lt_key_regup
+    INTO l_laufi
+    INDEX 2.
+
+* Inicio modificación ABELLOT 08/02/2018 guardar información de pagos en tabla para certificado argentina
+*  Únicamente se guardará el pago si pertenece a una Sociedad Argentina
+  IF ls_bkpf-blart = 'ZP'.
+    SELECT SINGLE land1
+      FROM t001
+      INTO lv_land1
+      WHERE bukrs = ls_bkpf-bukrs.
+
+    IF sy-subrc EQ 0 AND lv_land1 = 'AR' AND l_laufd IS NOT INITIAL AND l_laufi IS NOT INITIAL.
+      ls_zfi_cert_arg_his-mandt = sy-mandt.
+      ls_zfi_cert_arg_his-laufd = l_laufd.
+      ls_zfi_cert_arg_his-laufi = l_laufi.
+      ls_zfi_cert_arg_his-proceso = '01'.
+      INSERT INTO zfi_cert_arg_his VALUES ls_zfi_cert_arg_his .
+    ENDIF.
+  ENDIF.
+* Fin modificación ABELLOT 08/02/2018 guardar información de pagos en tabla para certificado argentina
+
+* Comprueba que la sociedad es de Paraguay, que el
+* documento no se está anulando y que se trata de una factura
+  IF ls_bkpf-bukrs = lc_bukrs_py AND ls_bkpf-belnr IS INITIAL AND
+     ls_bkpf-blart = lc_pag_aut.
+
+*   Obtiene los datos de la BBDD
+*   Comprueba si ya se ha ejecutado la propuesta
+    SELECT COUNT(*)
+      FROM reguh
+      INTO l_count
+      WHERE laufd = l_laufd       AND
+            laufi = l_laufi       AND
+            zbukr = lc_bukrs_py.
+*   Comprueba que existe el registro en la REGUH
+*   Cuando no existe se trata de la propuesta y no hay
+*   que realizar el cálculo
+    IF l_count > 0.
+*     Obtiene los registros de la REGUP correspondientes del pago
+      SELECT *
+        FROM regup
+        INTO TABLE lt_regup
+        WHERE laufd =  l_laufd       AND
+              laufi =  l_laufi       AND
+              xvorl =  abap_true     AND
+              bukrs =  ls_bkpf-bukrs AND
+              gjahr =  ls_bkpf-gjahr AND
+              vblnr <> ''.
+*Inicio Modificacion 05.10.2016 Deloitte
+** MOD 0001 - BEGIN INS.
+*      " Se obtiene el importe total de todas las facturas por proveedor y mes:
+*      REFRESH lt_cum_amount.
+*      LOOP AT lt_regup INTO ls_regup.
+*        CLEAR ls_cum_amount.
+*        ls_cum_amount-lifnr = ls_regup-lifnr.
+*        ls_cum_amount-monat = ls_bkpf-monat.
+*        ls_cum_amount-dmbtr = ls_regup-dmbtr * 100. " Por no tener decimales
+*        ls_cum_amount-wrbtr = ls_regup-wrbtr * 100. " Por no tener decimales
+*
+*        COLLECT ls_cum_amount INTO lt_cum_amount.
+*      ENDLOOP.
+** MOD 0001 - END INS.
+*
+**     Obtiene los registros de la ZFI80 correspondientes a la REGUP
+*      SELECT *
+*        FROM zfi80
+*        INTO TABLE lt_zfi80
+*        FOR ALL ENTRIES IN lt_regup
+*        WHERE lifnr = lt_regup-lifnr AND
+*              bukrs = lt_regup-bukrs AND
+**              belnr = lt_regup-belnr AND
+*              gjahr = ls_bkpf-gjahr  AND
+*              monat = ls_bkpf-monat.
+      CHECK sy-subrc EQ 0."Si recuperó datos de la regup que continue con la busqueda.
+
+      SELECT bukrs belnr gjahr buzei hwbas fwbas lifnr
+      FROM bseg
+      INTO TABLE lt_bseg
+      FOR ALL ENTRIES IN lt_regup
+      WHERE bukrs = lt_regup-bukrs AND
+            belnr = lt_regup-belnr AND
+            gjahr = lt_regup-gjahr AND
+            buzid = lc_impuesto.
+      IF sy-subrc EQ 0.
+*Inicio Modificacion 08/11/2016 Deloitte
+*        READ TABLE lt_regup INTO ls_regup INDEX 1.
+        SELECT bukrs belnr gjahr buzei hwbas fwbas lifnr
+        FROM bseg
+        INTO TABLE lt_bseg_aux
+        FOR ALL ENTRIES IN lt_regup
+        WHERE bukrs = lt_regup-bukrs AND
+              belnr = lt_regup-belnr AND
+              gjahr = lt_regup-gjahr AND
+              koart = 'K'.
+*Fin Modificacion 08/11/2016 Deloitte
+        LOOP AT lt_bseg INTO wa_bseg.
+          CLEAR ls_acum_base.
+*Inicio Modificacion 08/11/2016 Deloitte
+          CLEAR wa_bseg_aux.
+          READ TABLE lt_bseg_aux INTO wa_bseg_aux
+               WITH KEY bukrs = wa_bseg-bukrs
+                        belnr = wa_bseg-belnr
+                        gjahr = wa_bseg-gjahr.
+
+          READ TABLE t_bseg WITH KEY koart = 'K' lifnr = wa_bseg_aux-lifnr
+            TRANSPORTING NO FIELDS.
+          IF sy-subrc NE 0.
+            CONTINUE.
+          ENDIF.
+*          ls_acum_base-lifnr = ls_regup-lifnr.
+*Fin Modificacion 08/11/2016 Deloitte
+          ls_acum_base-lifnr = wa_bseg_aux-lifnr.
+          ls_acum_base-monat = ls_bkpf-monat.
+          ls_acum_base-hwbas = wa_bseg-hwbas * 100. " Por no tener decimales
+          ls_acum_base-fwbas = wa_bseg-fwbas * 100. " Por no tener decimales
+          COLLECT ls_acum_base INTO lt_acum_base.
+
+          CLEAR ls_acum_base_doc.
+*Inicio Modificacion 08/11/2016 Deloitte
+*          ls_acum_base_doc-lifnr = ls_regup-lifnr.
+          ls_acum_base_doc-lifnr = wa_bseg_aux-lifnr.
+*Fin Modificacion 08/11/2016 Deloitte
+          ls_acum_base_doc-monat = ls_bkpf-monat.
+          ls_acum_base_doc-gjahr = wa_bseg-gjahr.
+          ls_acum_base_doc-belnr = wa_bseg-belnr.
+          ls_acum_base_doc-hwbas = wa_bseg-hwbas * 100. " Por no tener decimales
+          ls_acum_base_doc-fwbas = wa_bseg-fwbas * 100. " Por no tener decimales
+          COLLECT ls_acum_base_doc INTO lt_acum_base_doc.
+        ENDLOOP.
+*Inicio Modificacion 13/10/2016 Deloitte
+        CLEAR: lv_dmbtr_f110, lv_wrbtr_f110.
+        LOOP AT lt_regup INTO ls_regup.
+*Inicio Modificacion 08/11/2016 Deloitte
+          READ TABLE t_bseg WITH KEY koart = 'K' lifnr = ls_regup-lifnr
+            TRANSPORTING NO FIELDS.
+          IF sy-subrc NE 0.
+            CONTINUE.
+          ENDIF.
+*Fin Modificacion 08/11/2016 Deloitte
+          lv_dmbtr_f110 = lv_dmbtr_f110 + ls_regup-dmbtr.
+          lv_wrbtr_f110 = lv_wrbtr_f110 + ls_regup-wrbtr.
+        ENDLOOP.
+*FIn Modificacion 13/10/2016 Deloitte
+      ENDIF.
+*     Obtiene los registros de la ZFI85 correspondientes a la REGUP
+      SELECT *
+        FROM zfi85
+        INTO TABLE lt_zfi85
+        FOR ALL ENTRIES IN lt_regup
+        WHERE lifnr = lt_regup-lifnr AND
+              bukrs = lt_regup-bukrs AND
+              gjahr = ls_bkpf-gjahr  AND
+              monat = ls_bkpf-monat.
+*Fin Modificacion 05.10.2016 Deloitte
+*     Obtiene los acreedores
+      SELECT *
+        FROM lfbw
+        INTO TABLE lt_lfbw
+        FOR ALL ENTRIES IN lt_regup
+        WHERE lifnr     = lt_regup-lifnr AND
+              bukrs     = lt_regup-bukrs AND
+              wt_withcd = lc_wt_withcd.
+*     Obtiene las retenciones
+      SELECT *
+        FROM with_item
+        INTO TABLE lt_with_item
+        FOR ALL ENTRIES IN lt_regup
+        WHERE bukrs     = lt_regup-bukrs AND
+              belnr     = lt_regup-belnr AND
+              gjahr     = lt_regup-gjahr AND
+              buzei     = lt_regup-buzei AND
+              wt_withcd = lc_wt_withcd.
+      IF sy-subrc = 0.
+*       Obtiene los datos de las propuestas para guardar
+*       las retenciones modificadas
+        SELECT *
+          FROM zfi84
+          INTO TABLE lt_zfi84
+          FOR ALL ENTRIES IN lt_regup
+          WHERE belnr = lt_regup-belnr AND
+                laufd = l_laufd        AND
+                laufi = l_laufi        AND
+                xvorl = abap_true      AND
+                bukrs = ls_bkpf-bukrs  AND
+                gjahr = ls_bkpf-gjahr.
+
+*       Procesa los datos
+        LOOP AT lt_regup INTO ls_regup.
+
+* MOD0001 - BEGIN INS.
+          " Se evita procesar facturas de la propuesta que no se corresponden con el pago que se está haciendo al proveedor actual.
+          READ TABLE t_bseg WITH KEY koart = 'K' lifnr = ls_regup-lifnr
+            TRANSPORTING NO FIELDS.
+
+          IF sy-subrc NE 0. " No es una factura del pago al proveedor actual.
+            CONTINUE.       " La saltamos.
+          ENDIF.
+* MOD0001 - END INS.
+
+          AT NEW lifnr.
+*         Acumula el importe de las facturas ya pagadas...
+*  Begin INS - JLM - 08/05/2016. "El cálculo del importe de las facturas ya pagadas para este proveedor en este ejercicio/periodo
+            " se debe calcular solo una vez por proveedor antes de procesar los pagos actuales.
+*Inicio Modificacion 05.10.2016 Deloitte
+*            CLEAR: l_dmbtr, l_wrbtr.
+** MOD 0001 - BEGIN INS.
+*            CLEAR ls_cum_amount. " Recuperamos el importe de todas las facturas de este proveedor para este periodo
+*            " contenidas en esta propuesta.
+*            READ TABLE lt_cum_amount WITH KEY lifnr = ls_regup-lifnr
+*                                              monat = ls_bkpf-monat
+*                                     INTO ls_cum_amount.
+*            l_dmbtr = ls_cum_amount-dmbtr.
+*            l_wrbtr = ls_cum_amount-wrbtr.
+** MOD 0001 - END INS.
+*
+*            LOOP AT lt_zfi80 INTO ls_zfi80      " Recuperamos las facturas ya pagadas para este proveedor  y periodo
+*              WHERE lifnr = ls_regup-lifnr AND  " y lo sumamos a las contenidas en esta propuesta.
+*                    bukrs = ls_bkpf-bukrs AND
+*                    gjahr = ls_bkpf-gjahr  AND
+*                    monat = ls_bkpf-monat.
+*
+*              l_dmbtr = l_dmbtr + ls_zfi80-dmbtr.
+*              l_wrbtr = l_wrbtr + ls_zfi80-wrbtr.
+*            ENDLOOP.
+**  End INS - JLM - 08/05/2016.
+            CLEAR: lv_hwbas, lv_fwbas.
+            CLEAR ls_acum_base.
+            READ TABLE lt_acum_base
+                 WITH KEY lifnr = ls_regup-lifnr
+                          monat = ls_bkpf-monat
+                     INTO ls_acum_base.
+            lv_hwbas = ls_acum_base-hwbas.
+            lv_fwbas = ls_acum_base-fwbas.
+            LOOP AT lt_zfi85 INTO ls_zfi85
+              WHERE lifnr = ls_regup-lifnr AND
+                    bukrs = ls_bkpf-bukrs  AND
+                    gjahr = ls_bkpf-gjahr  AND
+                    monat = ls_bkpf-monat.
+              lv_hwbas = lv_hwbas + ls_zfi85-hwbas.
+              lv_fwbas = lv_fwbas + ls_zfi85-fwbas.
+            ENDLOOP.
+*Fin Modificacion 05.10.2016 Deloitte
+          ENDAT.
+
+*       Valida los registros:
+*         1. Valida que el acreedor tenga retención I1
+          READ TABLE lt_lfbw
+            INTO ls_lfbw
+            WITH KEY lifnr     = ls_regup-lifnr
+                     bukrs     = ls_regup-bukrs
+                     wt_withcd = lc_wt_withcd.
+          IF sy-subrc <> 0.
+            CONTINUE.
+          ENDIF.
+*Inicio Modificacion 05.10.2016 Deloitte
+**         2. Valida si ya está grabado para omitir registro
+*          READ TABLE lt_zfi80
+*            INTO ls_zfi80
+*            WITH KEY lifnr = ls_regup-lifnr
+*                     bukrs = ls_regup-bukrs
+*                     belnr = ls_regup-belnr
+*                     gjahr = ls_bkpf-gjahr
+*                     monat = ls_bkpf-monat.
+*
+**         En caso de no estar grabado, añade el registro
+*          IF sy-subrc <> 0.
+**           Actualiza la tabla ZFI80
+*            CLEAR ls_zfi80.
+**           Consideración por no llevar decimales
+*            ls_regup-dmbtr = ls_regup-dmbtr * 100.
+*            ls_regup-wrbtr = ls_regup-wrbtr * 100.
+*            ls_zfi80-lifnr = ls_regup-lifnr.
+*            ls_zfi80-bukrs = ls_regup-bukrs.
+*            ls_zfi80-belnr = ls_regup-belnr.
+*            ls_zfi80-gjahr = ls_regup-gjahr.
+*            ls_zfi80-blart = ls_regup-blart.
+*            ls_zfi80-budat = sy-datum.        "reguh-augdt.       " Fecha del pago
+*            ls_zfi80-monat = ls_bkpf-monat.
+*            ls_zfi80-laufi = ls_regup-laufi.
+*            ls_zfi80-dmbtr = ls_regup-dmbtr.
+*            ls_zfi80-wrbtr = ls_regup-wrbtr.
+**           Actualiza la tabla
+*            MODIFY zfi80 FROM ls_zfi80.
+*          ENDIF.
+          READ TABLE lt_zfi85
+            INTO ls_zfi85
+            WITH KEY lifnr = ls_regup-lifnr
+                     bukrs = ls_regup-bukrs
+                     belnr = ls_regup-belnr
+                     gjahr = ls_bkpf-gjahr
+                     monat = ls_bkpf-monat.
+*         En caso de no estar grabado, añade el registro
+          IF sy-subrc <> 0.
+            READ TABLE lt_acum_base_doc INTO ls_acum_base_doc
+              WITH KEY lifnr = ls_regup-lifnr
+                       gjahr = ls_bkpf-gjahr
+                       monat = ls_bkpf-monat
+                       belnr = ls_regup-belnr.
+**           Actualiza la tabla ZFI85
+            CLEAR ls_zfi85.
+            ls_zfi85-lifnr = ls_regup-lifnr.
+            ls_zfi85-bukrs = ls_regup-bukrs.
+            ls_zfi85-belnr = ls_regup-belnr.
+            ls_zfi85-gjahr = ls_regup-gjahr.
+            ls_zfi85-blart = ls_regup-blart.
+            ls_zfi85-budat = sy-datum.
+            ls_zfi85-monat = ls_bkpf-monat.
+            ls_zfi85-laufi = ls_regup-laufi.
+            ls_zfi85-hwbas = ls_acum_base_doc-hwbas. "Ya tiene quitado los decimales
+            ls_zfi85-fwbas = ls_acum_base_doc-fwbas. "Ya tiene quitado los decimales
+*           Actualiza la tabla
+            MODIFY zfi85 FROM ls_zfi85.
+          ENDIF.
+*Fin Modificacion 05.10.2016 Deloitte
+*         Acumula el importe de las facturas ya pagadas...
+*  Begin Borrado - JLM - 08/05/2016. "El cálculo hay que hacerlo fuera del loop de proceso de los pagos actuales.
+
+*          LOOP AT lt_zfi80 INTO ls_zfi80
+*            WHERE lifnr = ls_regup-lifnr AND
+*                  bukrs = ls_regup-bukrs AND
+*                  gjahr = ls_bkpf-gjahr  AND
+*                  monat = ls_bkpf-monat.
+*            l_dmbtr = l_dmbtr + ls_zfi80-dmbtr.
+*            l_wrbtr = l_wrbtr + ls_zfi80-wrbtr.
+*          ENDLOOP.
+**  End Borrado - JLM - 08/05/2016.
+
+
+*         Lee la retención correspondiente
+          READ TABLE lt_with_item
+            INTO ls_with_item
+            WITH KEY bukrs     = ls_regup-bukrs
+                     belnr     = ls_regup-belnr
+                     gjahr     = ls_regup-gjahr
+                     buzei     = ls_regup-buzei
+                     wt_withcd = lc_wt_withcd.
+
+*         Lee la línea de la ZFI84 correspondiente
+          READ TABLE lt_zfi84
+            INTO ls_zfi84
+            WITH KEY lifnr = ls_regup-lifnr
+                     bukrs = ls_regup-bukrs
+                     belnr = ls_regup-belnr
+                     gjahr = ls_bkpf-gjahr.
+* MOD 0001 - BEGIN DEL. " Ya se han acumulado antes los importes de todas las facturas de este proveedor
+          " contenidas en la propuesta.
+**         Comprueba si debe descontar la retención
+*          l_dmbtr = l_dmbtr + ls_regup-dmbtr.
+*          l_wrbtr = l_wrbtr + ls_regup-wrbtr.
+* MOD 0001 - END DEL.
+*Inicio Modificacion 05.10.2016 Deloitte
+*          IF l_dmbtr <= l_top_amnt.
+          IF lv_hwbas LE l_top_amnt.
+*Fin Modificacion 05.10.2016 Deloitte
+*           Guarda la retención eliminada
+            ls_zfi84-hold_mod  = abap_true.
+            ls_zfi84-wt_qsshh  = ls_with_item-wt_qsshh.
+            ls_zfi84-wt_qbuihh = ls_with_item-wt_qbuihh.
+            ls_zfi84-wt_qbshh  = ls_with_item-wt_qbshh.
+            MODIFY zfi84 FROM ls_zfi84.
+*           Descuenta la retención si el importe es menor
+            ls_with_item-wt_qsshh  = 0.
+            ls_with_item-wt_qbuihh = 0.
+            ls_with_item-wt_qbshh  = 0.
+            CLEAR ls_with_itemx.
+            PERFORM upd_with
+              USING '(SAPLFWTG)X_WITH_ITEM[]' 'X'  ls_regup-belnr CHANGING ls_with_itemx. " Retenciones de los documentos originales
+            PERFORM upd_with
+              USING '(SAPLFWTG)P_WITH_ITEM[]' 'P'  ls_regup-belnr CHANGING ls_with_itemx. " Retenciones del documento de pago
+            SET PARAMETER ID 'UBS' FIELD 'X'.
+            EXPORT p1 = ls_with_itemx TO MEMORY ID 'ITMX'.
+*Inicio Modificación 09/11/2016 Deloitte
+*            IF NOT lt_zfi84[] IS INITIAL.
+*              PERFORM upd_reguh_regup
+*                USING '(SAPF110S)REGUH' 'H' ls_zfi84-dmbtr ls_zfi84-wrbtr.
+*            ELSE."Cuando viene recalculado la retencion no se guarda en la ZFI84, hay que calcularla
+            PERFORM upd_reguh_regup
+              USING '(SAPF110S)REGUH' 'H' lv_dmbtr_f110 lv_wrbtr_f110.
+*            ENDIF.
+*Fin Modificación 09/11/2016 Deloitte
+          ENDIF.
+          " Borrado - JLM - 08/05/2016. " Ya hemos acumulado el importe antes. Si no, acumulamos dos veces.
+*           l_wrbtr = l_wrbtr + ls_regup-wrbtr.
+*Inicio Modificacion 05.10.2016 Deloitte
+*          IF l_wrbtr <= l_top_amnt .
+          IF lv_fwbas LE l_top_amnt.
+*Fin Modificacion 05.10.2016
+*           Guarda la retención eliminada
+            ls_zfi84-hold_mod  = abap_true.
+            ls_zfi84-wt_qsshb  = ls_with_item-wt_qsshb.
+            ls_zfi84-wt_qbuihb = ls_with_item-wt_qbuihb.
+            ls_zfi84-wt_qbshb  = ls_with_item-wt_qbshb.
+            MODIFY zfi84 FROM ls_zfi84.
+*           Descuenta la retención si el importe es menor
+            ls_with_item-wt_qsshb = 0.
+            ls_with_item-wt_qbuihb = 0.
+            ls_with_item-wt_qbshb = 0.
+*            PERFORM upd_with
+*              USING '(SAPLFWTG)X_WITH_ITEM[]'. " Retenciones de los documentos originales
+*            PERFORM upd_with
+*              USING '(SAPLFWTG)P_WITH_ITEM[]'. " Retenciones del documento de pago
+*            SET PARAMETER ID 'UBS' FIELD 'X'.
+          ENDIF.
+          MODIFY with_item FROM ls_with_item.
+          COMMIT WORK.
+        ENDLOOP.
+      ENDIF.
+    ENDIF.
+  ENDIF.
+* *** FIN MODIFICACIÓN - Deloitte 31.03.2016 ***
+*Inicio Modificacion ticket 1000072592 LMRAUL9 30/12/2021
+  IF ls_bkpf-bukrs = lc_0117 OR lv_land1 = lc_ar.
+*   Obtiene los datos de la BBDD
+*   Comprueba si ya se ha ejecutado la propuesta
+    SELECT COUNT(*)
+      FROM reguh
+      INTO l_count
+      WHERE laufd = l_laufd       AND
+            laufi = l_laufi       AND
+            ( zbukr = lc_0117       OR
+            land1 = lc_ar ).
+*   Comprueba que existe el registro en la REGUH
+*   Cuando no existe se trata de la propuesta y no hay
+*   que realizar el cálculo
+    IF l_count > 0.
+*     Obtiene los registros de la REGUP correspondientes del pago
+      SELECT *
+        FROM regup
+        INTO TABLE lt_regup
+        WHERE laufd =  l_laufd       AND
+              laufi =  l_laufi       AND
+              xvorl =  abap_true     AND
+              bukrs =  ls_bkpf-bukrs AND
+              gjahr =  ls_bkpf-gjahr AND
+              vblnr <> ''.
+
+
+      CHECK sy-subrc EQ 0."Si recuperó datos de la regup que continue con la busqueda.
+
+      SELECT bukrs belnr gjahr buzei hwbas fwbas lifnr zlsch
+      FROM bseg
+      INTO TABLE lt_bseg
+      FOR ALL ENTRIES IN lt_regup
+      WHERE bukrs = lt_regup-bukrs AND
+            belnr = lt_regup-belnr AND
+            gjahr = lt_regup-gjahr AND
+            buzid = lc_impuesto.
+      IF sy-subrc EQ 0.
+        SELECT bukrs belnr gjahr buzei hwbas fwbas lifnr zlsch
+        FROM bseg
+        INTO TABLE lt_bseg_aux
+        FOR ALL ENTRIES IN lt_regup
+        WHERE bukrs = lt_regup-bukrs AND
+              belnr = lt_regup-belnr AND
+              gjahr = lt_regup-gjahr AND
+              koart = 'K'            AND
+              zlsch = '7'.
+        LOOP AT lt_bseg INTO wa_bseg.
+          CLEAR ls_acum_base.
+          CLEAR wa_bseg_aux.
+          READ TABLE lt_bseg_aux INTO wa_bseg_aux
+               WITH KEY bukrs = wa_bseg-bukrs
+                        belnr = wa_bseg-belnr
+                        gjahr = wa_bseg-gjahr.
+
+          READ TABLE t_bseg WITH KEY koart = 'K' lifnr = wa_bseg_aux-lifnr
+                                     zlsch = '7'
+            TRANSPORTING NO FIELDS.
+          IF sy-subrc NE 0.
+            CONTINUE.
+          ENDIF.
+          ls_acum_base-lifnr = wa_bseg_aux-lifnr.
+          ls_acum_base-monat = ls_bkpf-monat.
+          ls_acum_base-hwbas = wa_bseg-hwbas * 100. " Por no tener decimales
+          ls_acum_base-fwbas = wa_bseg-fwbas * 100. " Por no tener decimales
+          COLLECT ls_acum_base INTO lt_acum_base.
+
+          CLEAR ls_acum_base_doc.
+          ls_acum_base_doc-lifnr = wa_bseg_aux-lifnr.
+          ls_acum_base_doc-monat = ls_bkpf-monat.
+          ls_acum_base_doc-gjahr = wa_bseg-gjahr.
+          ls_acum_base_doc-belnr = wa_bseg-belnr.
+          ls_acum_base_doc-hwbas = wa_bseg-hwbas * 100. " Por no tener decimales
+          ls_acum_base_doc-fwbas = wa_bseg-fwbas * 100. " Por no tener decimales
+          COLLECT ls_acum_base_doc INTO lt_acum_base_doc.
+        ENDLOOP.
+        CLEAR: lv_dmbtr_f110, lv_wrbtr_f110.
+        LOOP AT lt_regup INTO ls_regup.
+          READ TABLE t_bseg WITH KEY koart = 'K' lifnr = ls_regup-lifnr
+                                     zlsch = '7'
+            TRANSPORTING NO FIELDS.
+          IF sy-subrc NE 0.
+            CONTINUE.
+          ENDIF.
+          lv_dmbtr_f110 = lv_dmbtr_f110 + ls_regup-dmbtr.
+          lv_wrbtr_f110 = lv_wrbtr_f110 + ls_regup-wrbtr.
+        ENDLOOP.
+      ENDIF.
+*     Obtiene los registros de la ZFI85 correspondientes a la REGUP
+      SELECT *
+        FROM zfi85
+        INTO TABLE lt_zfi85
+        FOR ALL ENTRIES IN lt_regup
+        WHERE lifnr = lt_regup-lifnr AND
+              bukrs = lt_regup-bukrs AND
+              gjahr = ls_bkpf-gjahr  AND
+              monat = ls_bkpf-monat.
+*     Obtiene los acreedores
+      SELECT *
+        FROM lfbw
+        INTO TABLE lt_lfbw
+        FOR ALL ENTRIES IN lt_regup
+        WHERE lifnr     = lt_regup-lifnr AND
+              bukrs     = lt_regup-bukrs.
+
+*     Obtiene las retenciones
+      SELECT *
+        FROM with_item
+        INTO TABLE lt_with_item
+        FOR ALL ENTRIES IN lt_regup
+        WHERE bukrs     = lt_regup-bukrs AND
+              belnr     = lt_regup-belnr AND
+              gjahr     = lt_regup-gjahr AND
+              buzei     = lt_regup-buzei.
+
+      IF sy-subrc = 0.
+*       Obtiene los datos de las propuestas para guardar
+*      las retenciones modificadas
+        SELECT *
+          FROM zfi84
+          INTO TABLE lt_zfi84
+          FOR ALL ENTRIES IN lt_regup
+          WHERE belnr = lt_regup-belnr AND
+                laufd = l_laufd        AND
+                laufi = l_laufi        AND
+                xvorl = abap_true      AND
+                bukrs = ls_bkpf-bukrs  AND
+                gjahr = ls_bkpf-gjahr.
+
+*       Procesa los datos
+        LOOP AT lt_regup INTO ls_regup.
+
+* MOD0001 - BEGIN INS.
+          " Se evita procesar facturas de la propuesta que no se corresponden con el pago que se está haciendo al proveedor actual.
+          READ TABLE t_bseg WITH KEY koart = 'K' lifnr = ls_regup-lifnr
+                                     zlsch = '7'
+            TRANSPORTING NO FIELDS.
+
+          IF sy-subrc NE 0. " No es una factura del pago al proveedor actual.
+            CONTINUE.       " La saltamos.
+          ENDIF.
+* MOD0001 - END INS.
+
+          AT NEW lifnr.
+            CLEAR: lv_hwbas, lv_fwbas.
+            CLEAR ls_acum_base.
+            READ TABLE lt_acum_base
+                 WITH KEY lifnr = ls_regup-lifnr
+                          monat = ls_bkpf-monat
+                     INTO ls_acum_base.
+            lv_hwbas = ls_acum_base-hwbas.
+            lv_fwbas = ls_acum_base-fwbas.
+            LOOP AT lt_zfi85 INTO ls_zfi85
+              WHERE lifnr = ls_regup-lifnr AND
+                    bukrs = ls_bkpf-bukrs  AND
+                    gjahr = ls_bkpf-gjahr  AND
+                    monat = ls_bkpf-monat.
+              lv_hwbas = lv_hwbas + ls_zfi85-hwbas.
+              lv_fwbas = lv_fwbas + ls_zfi85-fwbas.
+            ENDLOOP.
+          ENDAT.
+*       Valida los registros:
+*         1. Valida que el acreedor tenga retención I1
+          READ TABLE lt_lfbw
+            INTO ls_lfbw
+            WITH KEY lifnr     = ls_regup-lifnr
+                     bukrs     = ls_regup-bukrs.
+
+          IF sy-subrc <> 0.
+            CONTINUE.
+          ENDIF.
+          READ TABLE lt_zfi85
+            INTO ls_zfi85
+            WITH KEY lifnr = ls_regup-lifnr
+                     bukrs = ls_regup-bukrs
+                     belnr = ls_regup-belnr
+                     gjahr = ls_bkpf-gjahr
+                     monat = ls_bkpf-monat.
+*         En caso de no estar grabado, añade el registro
+          IF sy-subrc <> 0.
+            READ TABLE lt_acum_base_doc INTO ls_acum_base_doc
+              WITH KEY lifnr = ls_regup-lifnr
+                       gjahr = ls_bkpf-gjahr
+                       monat = ls_bkpf-monat
+                       belnr = ls_regup-belnr.
+**           Actualiza la tabla ZFI85
+            CLEAR ls_zfi85.
+            ls_zfi85-lifnr = ls_regup-lifnr.
+            ls_zfi85-bukrs = ls_regup-bukrs.
+            ls_zfi85-belnr = ls_regup-belnr.
+            ls_zfi85-gjahr = ls_regup-gjahr.
+            ls_zfi85-blart = ls_regup-blart.
+            ls_zfi85-budat = sy-datum.
+            ls_zfi85-monat = ls_bkpf-monat.
+            ls_zfi85-laufi = ls_regup-laufi.
+            ls_zfi85-hwbas = ls_acum_base_doc-hwbas. "Ya tiene quitado los decimales
+            ls_zfi85-fwbas = ls_acum_base_doc-fwbas. "Ya tiene quitado los decimales
+*           Actualiza la tabla
+            MODIFY zfi85 FROM ls_zfi85.
+          ENDIF.
+*         Lee la retención correspondiente
+*            READ TABLE lt_with_item
+*              INTO ls_with_item
+*              WITH KEY bukrs     = ls_regup-bukrs
+*                       belnr     = ls_regup-belnr
+*                       gjahr     = ls_regup-gjahr
+*                       buzei     = ls_regup-buzei.
+*         Lee la línea de la ZFI84 correspondiente
+          LOOP AT lt_with_item INTO ls_with_item.
+
+
+            READ TABLE lt_zfi84
+              INTO ls_zfi84
+              WITH KEY lifnr = ls_regup-lifnr
+                     bukrs = ls_regup-bukrs
+                     belnr = ls_regup-belnr
+                     gjahr = ls_bkpf-gjahr.
+            IF lv_hwbas LE l_top_amnt.
+*           Guarda la retención eliminada
+              ls_zfi84-hold_mod  = abap_true.
+              ls_zfi84-wt_qsshh  = ls_with_item-wt_qsshh.
+              ls_zfi84-wt_qbuihh = ls_with_item-wt_qbuihh.
+              ls_zfi84-wt_qbshh  = ls_with_item-wt_qbshh.
+              MODIFY zfi84 FROM ls_zfi84.
+*           Descuenta la retención si el importe es menor
+              ls_with_item-wt_qsshh  = 0.
+              ls_with_item-wt_qbuihh = 0.
+              ls_with_item-wt_qbshh  = 0.
+              ls_with_item-wt_qssh2  = 0.
+              ls_with_item-wt_qbsh2  = 0.
+              CLEAR ls_with_itemx.
+              PERFORM upd_with
+                USING '(SAPLFWTG)X_WITH_ITEM[]' 'X'  ls_regup-belnr CHANGING ls_with_itemx. " Retenciones de los documentos originales
+              PERFORM upd_with
+                USING '(SAPLFWTG)P_WITH_ITEM[]' 'P'  ls_regup-belnr CHANGING ls_with_itemx. " Retenciones del documento de pago
+              SET PARAMETER ID 'UBS' FIELD 'X'.
+              EXPORT p1 = ls_with_itemx TO MEMORY ID 'ITMX'.
+              PERFORM upd_reguh_regup
+                USING '(SAPF110S)REGUH' 'H' lv_dmbtr_f110 lv_wrbtr_f110.
+            ENDIF.
+            " Borrado - JLM - 08/05/2016. " Ya hemos acumulado el importe antes. Si no, acumulamos dos veces.
+            IF lv_fwbas LE l_top_amnt.
+*           Guarda la retención eliminada
+              ls_zfi84-hold_mod  = abap_true.
+              ls_zfi84-wt_qsshb  = ls_with_item-wt_qsshb.
+              ls_zfi84-wt_qbuihb = ls_with_item-wt_qbuihb.
+              ls_zfi84-wt_qbshb  = ls_with_item-wt_qbshb.
+              MODIFY zfi84 FROM ls_zfi84.
+*           Descuenta la retención si el importe es menor
+              ls_with_item-wt_qsshb = 0.
+              ls_with_item-wt_qbuihb = 0.
+              ls_with_item-wt_qbshb = 0.
+              ls_with_item-wt_qssh2  = 0.
+              ls_with_item-wt_qbsh2  = 0.
+            ENDIF.
+            MODIFY with_item FROM ls_with_item.
+            COMMIT WORK.
+          ENDLOOP.
+        ENDLOOP.
+      ENDIF.
+    ENDIF.
+  ENDIF.
+*Fin Modificacion ticket 1000072592 LMRAUL9 30/12/2021
+* JAMARI2 Incidencia: 1000031500 - Actual parametros en document  17.02.2016 12:51:32 - INI
+  IF ls_bkpf-bukrs = '0492' AND ls_bkpf-blart = 'ZP'.
+    LOOP AT t_bseg INTO ls_bseg WHERE sgtxt IS NOT INITIAL.
+      lv_sgtxt = ls_bseg-sgtxt.
+      EXIT.
+    ENDLOOP.
+    IF sy-subrc = 0.
+      LOOP AT t_bseg INTO ls_bseg WHERE sgtxt IS INITIAL.
+        READ TABLE t_bsegsub WITH KEY tabix = sy-tabix.
+        IF sy-subrc = 0.
+          t_bsegsub-sgtxt = lv_sgtxt.
+          MODIFY t_bsegsub INDEX sy-tabix.
+        ENDIF.
+
+      ENDLOOP.
+    ENDIF.
+  ENDIF.
+* JAMARI2 Incidencia: 1000031500 - Actual parametros en document  17.02.2016 12:51:32 - FIN
+
+*Inicio Modificacion Campo Referencia en Interfases 25/01/2018 Deloitte
+  RANGES: s_xblnr FOR bkpf-xblnr.
+  DATA:   wa_xblnr LIKE LINE OF s_xblnr,
+          lt_regup_aux TYPE TABLE OF regup,
+          ls_regup_aux TYPE regup.
+
+  CLEAR lv_sgtxt.
+  wa_xblnr-sign   = 'I'.
+  wa_xblnr-option = 'BT'.
+  wa_xblnr-low    = '401.6'.
+  wa_xblnr-high   = '431.6*'.
+  APPEND wa_xblnr TO s_xblnr.
+
+  SELECT *
+    FROM regup
+    INTO TABLE lt_regup
+    WHERE laufd =  l_laufd       AND
+          laufi =  l_laufi       AND
+*          xvorl =  abap_true     AND
+          bukrs =  ls_bkpf-bukrs AND
+          vblnr <> ''            .
+
+  lt_regup_aux[] = lt_regup[].
+  LOOP AT  lt_regup INTO ls_regup WHERE xvorl = abap_true.
+    READ TABLE lt_regup_aux INTO ls_regup_aux
+                            WITH KEY laufd = l_laufd
+                                     laufi = l_laufi
+                                     xvorl = abap_false
+                                     bukrs = ls_bkpf-bukrs
+                                     belnr = ls_regup-belnr
+                                     gjahr = ls_regup-gjahr
+                                     buzei = ls_regup-buzei.
+    IF sy-subrc EQ 0.
+      CONTINUE.
+    ENDIF.
+    IF ( ls_regup-zbukr = '0002' OR ls_regup-zbukr = '0003' ) AND
+      ls_regup-blart = 'XE' AND ls_regup-xblnr IN s_xblnr.
+
+      IF NOT ls_regup-lifnr IS INITIAL.
+        SELECT SINGLE sgtxt
+        FROM bsik
+        INTO lv_sgtxt
+        WHERE bukrs = ls_regup-zbukr AND
+              lifnr = ls_regup-lifnr AND
+              gjahr = ls_regup-gjahr AND
+              belnr = ls_regup-belnr AND
+              buzei = ls_regup-buzei.
+        IF sy-subrc EQ 0.
+          READ TABLE t_bkpfsub INDEX 1.
+          IF sy-subrc = 0.
+            t_bkpfsub-xblnr = lv_sgtxt.
+            MODIFY t_bkpfsub INDEX 1.
+          ENDIF.
+          READ TABLE t_bkpf INDEX 1.
+          IF sy-subrc = 0.
+            t_bkpf-xblnr = lv_sgtxt.
+            MODIFY t_bkpf INDEX 1.
+          ENDIF.
+          EXIT.
+        ENDIF.
+      ELSEIF NOT ls_regup-kunnr IS INITIAL.
+        SELECT SINGLE sgtxt
+        FROM bsid
+        INTO lv_sgtxt
+        WHERE bukrs = ls_regup-zbukr AND
+              kunnr = ls_regup-kunnr AND
+              gjahr = ls_regup-gjahr AND
+              belnr = ls_regup-belnr AND
+              buzei = ls_regup-buzei.
+        IF sy-subrc EQ 0.
+          READ TABLE t_bkpfsub INDEX 1.
+          IF sy-subrc = 0.
+            t_bkpfsub-xblnr = lv_sgtxt.
+            MODIFY t_bkpfsub INDEX 1.
+          ENDIF.
+          READ TABLE t_bkpf INDEX 1.
+          IF sy-subrc = 0.
+            t_bkpf-xblnr = lv_sgtxt.
+            MODIFY t_bkpf INDEX 1.
+          ENDIF.
+          EXIT.
+        ENDIF.
+      ENDIF.
+    ELSEIF ( ls_regup-zbukr = '0002' OR ls_regup-zbukr = '0003' OR
+             ls_regup-zbukr = '0523' OR ls_regup-zbukr = '0421' OR
+             ls_regup-zbukr = 'A365' ) AND ls_regup-blart = 'XF' AND
+             ls_regup-xblnr IN s_xblnr.
+
+      IF NOT ls_regup-lifnr IS INITIAL.
+        SELECT SINGLE sgtxt
+        FROM bsik
+        INTO lv_sgtxt
+        WHERE bukrs = ls_regup-zbukr AND
+              lifnr = ls_regup-lifnr AND
+              gjahr = ls_regup-gjahr AND
+              belnr = ls_regup-belnr AND
+              buzei = ls_regup-buzei.
+        IF sy-subrc EQ 0.
+          READ TABLE t_bkpfsub INDEX 1.
+          IF sy-subrc = 0.
+            t_bkpfsub-xblnr = lv_sgtxt.
+            MODIFY t_bkpfsub INDEX 1.
+          ENDIF.
+          READ TABLE t_bkpf INDEX 1.
+          IF sy-subrc = 0.
+            t_bkpf-xblnr = lv_sgtxt.
+            MODIFY t_bkpf INDEX 1.
+          ENDIF.
+          EXIT.
+        ENDIF.
+      ELSEIF NOT ls_regup-kunnr IS INITIAL.
+        SELECT SINGLE sgtxt
+        FROM bsid
+        INTO lv_sgtxt
+        WHERE bukrs = ls_regup-zbukr AND
+              kunnr = ls_regup-kunnr AND
+              gjahr = ls_regup-gjahr AND
+              belnr = ls_regup-belnr AND
+              buzei = ls_regup-buzei.
+        IF sy-subrc EQ 0.
+          READ TABLE t_bkpfsub INDEX 1.
+          IF sy-subrc = 0.
+            t_bkpfsub-xblnr = lv_sgtxt.
+            MODIFY t_bkpfsub INDEX 1.
+          ENDIF.
+          READ TABLE t_bkpf INDEX 1.
+          IF sy-subrc = 0.
+            t_bkpf-xblnr = lv_sgtxt.
+            MODIFY t_bkpf INDEX 1.
+          ENDIF.
+          EXIT.
+        ENDIF.
+      ENDIF.
+    ELSE.
+      EXIT.
+    ENDIF.
+  ENDLOOP.
+*Fin Modifacacion Campo Referencia en Interfases 25/01/2018 Deloitte
+*Incidencia 1000050407 02.03.2018 DMARECA Ini
+*  LOOP AT t_bsegsub ASSIGNING <fs_bseg> WHERE belnr = t_bkpf-belnr.
+  LOOP AT t_bsegsub ASSIGNING <fs_bseg>.
+    IF t_bkpf-bukrs = '0028' AND t_bkpf-awtyp = 'RMRP' AND
+    ( <fs_bseg>-hkont(7) = '0000472' OR
+    <fs_bseg>-hkont(7) = '0000477' OR
+    <fs_bseg>-hkont = '0000477000' ) AND NOT
+    ( <fs_bseg>-hkont = '0000472010'
+    OR <fs_bseg>-hkont = '0000477010' OR
+    <fs_bseg>-hkont = '0000477012' ).
+      <fs_bseg>-gsber = 'ESPA'.
+      MODIFY t_bsegsub FROM <fs_bseg> TRANSPORTING gsber WHERE gsber NE 'ESPA'.
+      EXIT.
+    ENDIF.
+  ENDLOOP.
+*Incidencia 1000050407 02.03.2018 DMARECA Fin
+*Inicio Modificación 1000053670 19/07/2018 Deloitte
+* Cabecera de documento para Contabilidad
+  TYPES:BEGIN OF typ_bkpf_aux,
+          bukrs TYPE bkpf-bukrs,
+          belnr TYPE bkpf-belnr,
+          gjahr TYPE bkpf-gjahr,
+        END OF typ_bkpf_aux,
+
+        BEGIN OF typ_bseg_aux2,
+          bukrs TYPE bkpf-bukrs,
+          belnr TYPE bkpf-belnr,
+          gjahr TYPE bkpf-gjahr,
+        END OF typ_bseg_aux2.
+
+  DATA: lt_bkpf_aux TYPE TABLE OF typ_bkpf_aux.
+* Posiciones de documento para la contabilidad
+  DATA: lt_bseg_aux2 TYPE TABLE OF typ_bseg_aux2.
+*** 1000053870 Modificación 31/07/2018 MLCRIS3 Ini.
+  IF sy-tcode NE 'FB08' AND sy-tcode NE 'MR8M'.
+*** 1000053870 Modificación 31/07/2018 MLCRIS3 Fin.
+    IF t_bkpf-bukrs = '0379' AND ( t_bkpf-blart = 'KR' OR t_bkpf-blart = 'RE' ).
+* Validamos la existencia de una factura anterior para esa referencia/cliente/importe
+      SELECT bukrs belnr gjahr
+      INTO TABLE lt_bkpf_aux
+      FROM bkpf
+      WHERE bukrs EQ t_bkpf-bukrs AND
+            gjahr EQ t_bkpf-gjahr AND
+            bldat EQ t_bkpf-bldat AND
+            stblg EQ space AND
+            bktxt EQ t_bkpf-bktxt.
+      IF sy-subrc EQ 0.
+        READ TABLE t_bseg INTO l_bseg WITH KEY koart = 'K'.
+        IF sy-subrc EQ 0.
+          SELECT bukrs belnr gjahr
+          INTO TABLE lt_bseg_aux2
+          FROM bseg
+          FOR ALL ENTRIES IN lt_bkpf_aux
+          WHERE bukrs EQ lt_bkpf_aux-bukrs AND
+                gjahr EQ lt_bkpf_aux-gjahr AND
+                belnr EQ lt_bkpf_aux-belnr AND
+                lifnr EQ l_bseg-lifnr      AND
+                wrbtr EQ l_bseg-wrbtr      AND
+                koart EQ 'K'.
+          IF sy-subrc EQ 0.
+            MESSAGE e962(zz).
+          ENDIF.
+        ENDIF.
+      ENDIF.
+    ENDIF.
+*** 1000053870 Modificación 31/07/2018 MLCRIS3 Ini.
+  ENDIF.
+*** 1000053870 Modificación 31/07/2018 MLCRIS3 Fin.
+*Fin Modificación 1000053670 19/07/2018 Deloitte
+  SELECT * FROM zage_int_t01
+    INTO TABLE lt_int_t01
+    WHERE molga       = lc_molga
+      AND zoperacion  = lc_opera
+      AND bukrs       = ls_bkpf-bukrs.
+  IF sy-subrc = 0.
+    REFRESH r_via.
+    LOOP AT lt_int_t01 INTO ls_int_t01.
+      CLEAR lr_via.
+      lr_via-sign = lc_i.
+      lr_via-option = lc_eq.
+      lr_via-low    = ls_int_t01-zlsch.
+      APPEND lr_via TO r_via.
+
+      CLEAR lr_blart.
+      lr_blart-sign = lc_i.
+      lr_blart-option = lc_eq.
+      lr_blart-low    = ls_int_t01-blart.
+      APPEND lr_blart TO r_blart.
+
+    ENDLOOP.
+  ELSE.
+    RETURN..
+  ENDIF.
+
+
+  LOOP AT t_bseg WHERE zlsch IN r_via.
+    EXIT.
+  ENDLOOP.
+  IF sy-subrc <> 0.
+    RETURN.
+  ENDIF.
+
+  CLEAR lv_index.
+  LOOP AT t_bseg INTO ls_bseg WHERE hkont IS NOT INITIAL.
+    lv_index = sy-tabix.
+    SELECT SINGLE ukont INTO lv_hkont FROM t042i
+      WHERE zbukr = t_bseg-bukrs
+        AND zlsch = t_bseg-zlsch
+        AND ukont = ls_bseg-hkont.
+    IF sy-subrc = 0.
+      EXIT.
+    ENDIF.
+  ENDLOOP.
+
+  IF lv_index IS INITIAL. "No existe la cuenta de tesoreria.
+    RETURN.
+  ENDIF.
+
+  WAIT UP TO 1 SECONDS. "Esperamos un segundo para que el documento se elimine de la BSIK y pase a la BSAK.
+  "En caso contrario nos va a crear un falso-positivo, de esta forma nos aseguramos que obtenemos el documento que queremos tener.
+  SELECT * FROM bsik INTO ls_bsik
+    UP TO 1 ROWS
+    WHERE bukrs = t_bseg-bukrs
+      AND lifnr = t_bseg-lifnr
+      AND wrbtr = t_bseg-wrbtr
+      AND zlsch IN r_via
+      AND zlspr = space.
+  ENDSELECT.
+  IF sy-subrc = 0.
+
+    SELECT SINGLE * FROM bkpf INTO ls_bkpf
+      WHERE bukrs = ls_bsik-bukrs
+        AND belnr = ls_bsik-belnr
+        AND gjahr = ls_bsik-gjahr
+        AND blart = 'KR'.
+    IF sy-subrc = 0.
+      SELECT SINGLE zzc13 INTO lv_zzc13
+        FROM bseg
+        WHERE bukrs = ls_bkpf-bukrs
+          AND belnr = ls_bkpf-belnr
+          AND gjahr = ls_bkpf-gjahr
+          AND zzc13 <> space.
+      IF sy-subrc <> 0.
+        CLEAR lv_zzc13.
+      ENDIF.
+      READ TABLE t_bsegsub INDEX lv_index.
+      IF sy-subrc = 0.
+        t_bsegsub-zzc13 = lv_zzc13.
+        MODIFY t_bsegsub INDEX sy-tabix.
+      ENDIF.
+      READ TABLE t_bkpfsub INDEX 1.
+      IF sy-subrc = 0.
+        t_bkpfsub-xblnr = ls_bkpf-xblnr.
+        MODIFY t_bkpfsub INDEX 1.
+      ENDIF.
+    ENDIF.
+  ENDIF.
+
+ENDFUNCTION.
