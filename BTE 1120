@@ -1,12 +1,10 @@
 Aquí está el código completo:
 
-abap
 *======================================================================
-* 1) FUNCIÓN NUEVA: ZFI_BTE_00001120_AR
-*    Crearla en el MISMO grupo de funciones que ZFI_BTE_00001120_MEX
-*    (ahí viven los FORM upd_with / upd_reguh_regup, por si en una fase 2
-*    se pasan también los bloques de retenciones).
-*    Misma interfaz que la BTE para poder ir moviendo lógica AR aquí.
+* FUNCIÓN: ZFI_BTE_00001120_AR
+*   Crearla en el MISMO grupo de funciones que ZFI_BTE_00001120_MEX.
+*   Lógica exclusiva de sociedades de Argentina migrada desde
+*   ZFI_BTE_00001120_MEX (R/3). Se llama desde ZFI_IT_BTE_00001120.
 *======================================================================
 FUNCTION zfi_bte_00001120_ar.
 *"----------------------------------------------------------------------
@@ -22,14 +20,17 @@ FUNCTION zfi_bte_00001120_ar.
 *"  CHANGING
 *"     REFERENCE(I_BKDFSUB) TYPE  BKDF_SUBST OPTIONAL
 *"----------------------------------------------------------------------
-* Lógica exclusiva de sociedades de Argentina migrada desde
-* ZFI_BTE_00001120_MEX (R/3). Se llama desde ZFI_IT_BTE_00001120.
-*----------------------------------------------------------------------
 
-  CONSTANTS: lc_ar      TYPE land1 VALUE 'AR',
-             lc_zp      TYPE blart VALUE 'ZP',
-             lc_dash    TYPE c     VALUE '-',
-             lc_proceso TYPE c LENGTH 2 VALUE '01'.
+  CONSTANTS: lc_ar      TYPE land1      VALUE 'AR',
+             lc_zp      TYPE blart      VALUE 'ZP',
+             lc_dash    TYPE c          VALUE '-',
+             lc_proceso TYPE c LENGTH 2 VALUE '01',
+             lc_f110    TYPE sycprog    VALUE 'SAPF110S',
+             lc_zlsch_7 TYPE dzlsch     VALUE '7'.
+
+  FIELD-SYMBOLS: <fs_bseg_7>    LIKE LINE OF t_bseg,
+                 <lt_with_item> TYPE ANY TABLE,
+                 <ls_with_buf>  TYPE with_itemx.
 
   DATA: ls_bkpf    TYPE bkpf,
         ls_bkpfsub TYPE bkpf_subst,
@@ -39,7 +40,9 @@ FUNCTION zfi_bte_00001120_ar.
         l_laufi    TYPE laufi,
         ls_cert    TYPE zmfit_cert_arg_h.
 
+*----------------------------------------------------------------------
 * Filtro país: fuera de Argentina no se hace nada
+*----------------------------------------------------------------------
   READ TABLE t_bkpf INTO ls_bkpf INDEX 1.
   CHECK sy-subrc = 0.
 
@@ -50,12 +53,38 @@ FUNCTION zfi_bte_00001120_ar.
   CHECK sy-subrc = 0 AND lv_land1 = lc_ar.
 
 *----------------------------------------------------------------------
+* CCMIGU5 - Deloitte - 14/08/2026 - 1000035641 (R/3)
+* Problema retención Argentina: en F110, para posiciones con vía de
+* pago 7, se limpia la base de retención en X_WITH_ITEM
+*----------------------------------------------------------------------
+  IF sy-cprog = lc_f110.
+
+    ASSIGN ('(SAPLFWTG)X_WITH_ITEM[]') TO <lt_with_item>.
+
+    IF sy-subrc = 0 AND <lt_with_item> IS NOT INITIAL.
+
+      LOOP AT t_bseg ASSIGNING <fs_bseg_7> WHERE zlsch = lc_zlsch_7.
+
+        LOOP AT <lt_with_item> ASSIGNING <ls_with_buf>.
+          IF <ls_with_buf>-buzei = <fs_bseg_7>-buzei.
+            CLEAR: <ls_with_buf>-wt_qsshh,
+                   <ls_with_buf>-wt_qsshb.
+          ENDIF.
+        ENDLOOP.
+
+      ENDLOOP.
+
+    ENDIF.
+
+  ENDIF.
+
+*----------------------------------------------------------------------
 * ABELLOT 08/02/2018 (R/3) - Guardar pago para certificado Argentina
 *----------------------------------------------------------------------
   IF ls_bkpf-blart = lc_zp.
 
 *   Opcional (endurecimiento, no estaba en R/3): solo desde F110
-*   CHECK sy-cprog = 'SAPF110S'.
+*   CHECK sy-cprog = lc_f110.
 
 *   Fecha e identificador de la ejecución F110 (BKTXT = AAAAMMDD-LAUFI)
     READ TABLE t_bkpfsub INTO ls_bkpfsub INDEX 1.
