@@ -1,3 +1,39 @@
+Entonces no hay hueco: retiro lo del desarrollo pendiente. El envío de certificados está en PFI, y según TRDIR el nombre exacto es ZMFI_ENVIO_CERT_ARG. Úsalo así al crear el job.
+
+Los 4 jobs de Argentina: aplican, y solo falta crear variante y job
+
+Job en PRO	Programa en PFI	Qué crear
+ZFI_ENVIO_CERT_ARG	ZMFI_ENVIO_CERT_ARG	Variante y job diario 18:00
+ZFIAPO02_AGT_0117_DIARIO	ZFIAPO02	Variante 0117 y job diario 13:00
+ZFIAPO02_AGT_0129_DIARIO	ZFIAPO02	Variante 0129 y job diario 13:00
+CONCILIACION ARGENTINA	SAPF124 y ZTRCMR01	Variantes y job diario 10:00, con la duda de abajo
+
+La duda con ZTRCMR01: en PRO corre con la variante 0117 DIARIO, o sea, por sociedad. Si en PFI ya hay un job que lo corre para todas, Argentina solo necesitaría los steps de SAPF124. Si lo que es general es solo el programa, hay que crear también sus variantes.
+
+Otras dos cosas de TRDIR
+
+ZSAP_CAPT_SYNC_USER existe en PFI, pero no vi un job con ese nombre. Hay que preguntar si se sigue usando.
+ZFIGLB01 y ZFIGLR24 no venían en lo que pegaste. Si no existen en PFI, los jobs APC y APV no se pueden copiar, y FI debe confirmar cómo entrarán esos asientos.
+
+Qué necesito
+
+TBTCP en PFI, con JOBNAME, PROGNAME y VARIANT, para estos PROGNAME:
+ZTRCMR01
+ZMFI_ENVIO_CERT_ARG
+ZSAP_CAPT_SYNC_USER
+TBTCP en PRO, con todos los steps y sin quitar duplicados:
+JOBNAME:  CONCILIACION ARGENTINA
+JOBCOUNT: 1000200O
+Contenido de estas variantes en PRO. Aquí la captura es lo más fácil:
+ZFI_ENVIO_CERT_ARG   Z_ARG_CERT_RET
+ZFIAPO02             0117 AGENTES
+ZFIAPO02             0129 AGENTES
+ZTRCMR01             0117 DIARIO
+SAPF124              ARGENTINA 2
+
+Con eso cierro los 4 de Argentina. Después seguimos con los compartidos, como MM, EDOC, NIIF16 y RSBDCSUB.
+
+
 ZFIAPO02			X						1			LUISHIN	01.11.2019
 ZMFI_ENVIO_CERT_ARG			X						1			RUBIOA2	11.11.2026
 ZMFI_ENVIO_CERT_ARG_F01			X						I			LUISHIN	11.11.2026
