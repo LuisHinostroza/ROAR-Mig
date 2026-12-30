@@ -1,3 +1,388 @@
+ACTUALIZACION ALTERNATIVA-GRUPO ZFIFOR45                      
+ACTUALIZACIONES AFRI TN         ZFIFAC08BAMA                  
+ACTUALIZACIONES AFRI TN         ZFIFAC08CAMA                  
+ACTUALIZACIONES ALGE DZ         ZFIFAC08BAMA                  
+ACTUALIZACIONES ALGE DZ         ZFIFAC08BAMADIVI              
+ACTUALIZACIONES ALGE DZ         ZFIFAC08CAMA                  
+ACTUALIZACIONES ALGE DZ         ZFIFAC08CAMADIVI              
+ACTUALIZACIONES CL / PE         ZFIFAC02CJOB                  
+ACTUALIZACIONES CL / PE         ZFIFAC08A                     
+ACTUALIZACIONES CL / PE         ZFIFAC08BAMA                  
+ACTUALIZACIONES CL / PE         ZFIFAC08CAMA                  
+ACTUALIZACIONES GUATEMALA       ZFIFAC08BAMA                  
+ACTUALIZACIONES IBPH            ZFIFAC08BAMA                  
+ACTUALIZACIONES IBPH            ZFIFAC08CAMA                  
+ACTUALIZACIONES ITALIA          ZFIFAC08BAMA                  
+ACTUALIZACIONES ITALIA          ZFIFAC08CAMA                  
+ACTUALIZACIONES JOR             ZFIFAC08BAMA                  
+ACTUALIZACIONES JOR             ZFIFAC08CAMA                  
+ACTUALIZACIONES PA-NI-HN        ZFIFAC08BAMA                  
+ACTUALIZACIONES PA-NI-HN        ZFIFAC08CAMA                  
+ACTUALIZACIONES SALVADOR        ZFIFAC08BAMA                  
+ACTUALIZACIONES TN              ZFIFAC02CJOB                  
+ACTUALIZACIONES TN              ZFIFAC08A                     
+ACTUALIZACIONES UYAS            ZFIFAC08BAMA                  
+ACTUALIZACIONES UYAS            ZFIFAC08CAMA                  
+ALLI - SP REVERSAL_201512       SAPF080                       
+AQCS01==========CONTRAPARTIDA1  AQCS01==========CONTRAPARTIDA1
+ARFC:0AE4823A4CC06B34E4330000   RSARFCSE                      
+BAJAS EMPLEADOS                 ZBAJAEMPLEADOS                
+BAJAS EMPLEADOS SEMANAL         ZBAJAEMPLEADOS                
+BNLX - SP REVERSAL_201512       SAPF080                       
+BORRA ZSIAMA TIPO REG 2         ZRGUDEL00                     
+BTCH_RSORAVSH                   /SDF/RSORAVSH                 
+CAAS 2103030200 ME              SAPF124                       
+CAMBIOS CTA ALTERNATIVA         RFSABL00                      
+CARGA CONTRATOS BE              ZBCI0003AMAC                  
+CARGA DE TERCEROS IB ES         RSBDCSUB                      
+CARGA DE TERCEROS IB ES         ZBCI0003AMAC                  
+CARGA DE TERCEROS IB PT         RSBDCSUB                      
+CARGA DE TERCEROS IB PT         ZBCI0003AMAC                  
+CARGA DE TERCEROS MA ES         RSBDCSUB                      
+CARGA DE TERCEROS MA ES         ZBCI0003AMAC                  
+CARGA DE TERCEROS MA PT         RSBDCSUB                      
+CARGA DE TERCEROS MA PT         ZBCI0003AMAC                  
+CARGA REFACTURACIÓN ARGENTINA   RSBDCSUB                      
+CARGA REFACTURACIÓN ESPANA      RSBDCSUB                      
+CARGA REFACTURACIÓN ESPANA 2    RSBDCSUB                      
+CARGA TERCEROS AFRI TN          RSBDCSUB                      
+CARGA TERCEROS AFRI TN          ZBCI0003AMAB                  
+CARGA TERCEROS ALGE DZ          RSBDCSUB                      
+CARGA TERCEROS ALGE DZ          ZBCI0003AMAB                  
+CARGA TERCEROS BNLX-MASB        RSBDCSUB                      
+CARGA TERCEROS BNLX-MASB        ZBCI0003                      
+CARGA TERCEROS BNLX-MASB        ZBCI0003AMAC                  
+CARGA TERCEROS BRAS             RSBDCSUB                      
+CARGA TERCEROS BRAS             ZBCI0003                      
+CARGA TERCEROS BRAS             ZBCI0003AMAB                  
+CARGA TERCEROS CL               RSBDCSUB                      
+CARGA TERCEROS CL               ZBCI0003IT                    
+CARGA TERCEROS CL               ZBCI0003AMAC                  
+CARGA TERCEROS CO               RSBDCSUB                      
+CARGA TERCEROS CO               ZBCI0003AMAC                  
+CARGA TERCEROS DO               RSBDCSUB                      
+CARGA TERCEROS DO               ZBCI0003AMAC                  
+CARGA TERCEROS EC               RSBDCSUB                      
+CARGA TERCEROS EC               ZBCI0003AMAC                  
+CARGA TERCEROS FR               RSBDCSUB                      
+CARGA TERCEROS FR               ZBCI0003AMAC                  
+CARGA TERCEROS GR               RSBDCSUB                      
+CARGA TERCEROS GR               ZBCI0003AMAC                  
+CARGA TERCEROS IBES-IBPO        RSBDCSUB                      
+CARGA TERCEROS IBES-IBPO        ZBCI0003                      
+CARGA TERCEROS IBES-IBPO        ZBCI0003AMAC                  
+CARGA TERCEROS IBPH             RSBDCSUB                      
+CARGA TERCEROS IBPH             ZBCI0003AMAB                  
+CARGA TERCEROS IT               RSBDCSUB                      
+CARGA TERCEROS IT               ZBCI0003AMAC                  
+CARGA TERCEROS JOR              RSBDCSUB                      
+CARGA TERCEROS JOR              ZBCI0003AMAB                  
+CARGA TERCEROS LIEBRE ES        RSBDCSUB                      
+CARGA TERCEROS LIEBRE ES        ZBCI0003                      
+CARGA TERCEROS MASE-MASP        RSBDCSUB                      
+CARGA TERCEROS MASE-MASP        ZBCI0003                      
+CARGA TERCEROS MASE-MASP        ZBCI0003AMAC                  
+CARGA TERCEROS MT               RSBDCSUB                      
+CARGA TERCEROS MT               ZBCI0003AMAC                  
+CARGA TERCEROS MX               RSBDCSUB                      
+CARGA TERCEROS MX               ZBCI0003AMAC                  
+CARGA TERCEROS PA-NI-HN         RSBDCSUB                      
+CARGA TERCEROS PA-NI-HN         ZBCI0003AMAB                  
+CARGA TERCEROS PANA-CR          RSBDCSUB                      
+CARGA TERCEROS PANA-CR          ZBCI0003AMAB                  
+CARGA TERCEROS QTZA             RSBDCSUB                      
+CARGA TERCEROS QTZA             ZBCI0003AMAB                  
+CARGA TERCEROS SALV-SV          RSBDCSUB                      
+CARGA TERCEROS SALV-SV          ZBCI0003AMAB                  
+CARGA TERCEROS UYAS             RSBDCSUB                      
+CARGA TERCEROS UYAS             ZBCI0003AMAB                  
+CARGA TERCEROS VE               RSBDCSUB                      
+CARGA TERCEROS VE               ZBCI0003AMAC                  
+CARGA TERCEROS VMBR             RSBDCSUB                      
+CARGA TERCEROS VMBR             ZBCI0003                      
+CARGA TERCEROS VMBR             ZBCI0003AMAB                  
+CARGAS DE ROAD-AMERICA 1        RSBDCSUB                      
+CARGAS DE ROAD-AMERICA 1        ZBCI0003                      
+CARGAS DE ROAD-AMERICA 2        RSBDCSUB                      
+CARGAS DE ROAD-AMERICA 2        ZFIFAC00B                     
+CHEQUES CENT USSP               ZZPARCH11                     
+CI_BANCOS                       ZRFITEMGL                     
+CI_VALORES_A_RECUPERAR          ZRFITEMGL                     
+CLIENTES BANCO ESPAÑA           RFITEMAR                      
+CNV_CDMC_CA_EVAL_SHORTDUMP      CNV_CDMC_CA_EVAL_SHORTDUMP    
+CODE_INSPECTOR_DELETION         RS_CI_DELETE                  
+COMPENSACIÓN AUTOMÁTICA IBAR_IMPSAPF124                       
+COMPENSAR PROVISIONES MASE      SAPF124                       
+COMP_AUTO                       SAPF124                       
+CONSISTENCIA ES                 ZSAP_ORACLE1AMADIVI           
+CONSISTENCIAS POR DIV - ALGE    ZSAP_ORACLE1AMADIVI           
+CONSISTENCIAS POR DIV - ALGE    ZSAP_ORACLE3AMADIVI           
+CONSISTENCIAS UK NUEVAS         ZSAP_ORACLE1AMA               
+CONTRATOS SAP AMA               ZINTERFASE_CONTRATOS_SAP_AMA  
+CONTROL EJECUCIONES ANALITICA C2GP5EDC7N9KYV49L7EAHMG1IYWRP200
+CONTROL EJECUCIONES ANALITICA D2GP5EDC7S692YZKHLTM7TXVY838L200
+ECAS 132095000                  SAPF124                       
+EU_PUT                          SAPRSEUT                      
+EU_REORG                        SAPRSLOG                      
+FDIG-GENERA TABLAS DE SAP A FICHZBCI0009                      
+FRAS - SP REVERSAL_201512       SAPF080                       
+GADOR_VUELTA                    ZCHIVATO                      
+GENERACION DE T. DE CAMBIO SIG  ZAMA_TCAMBIO3                 
+GENERACIÓN CAMBIOS AMA          ZAMA_TCAMBIO                  
+GRECIA ACTUALIZACIONES          ZFIFAC02CJOB                  
+GRECIA ACTUALIZACIONES          ZFIFAC02E                     
+GRECIA ACTUALIZACIONES          ZFIFAC08A                     
+GRECIA ACTUALIZACIONES          ZFIFAC08BAMA                  
+GRECIA ACTUALIZACIONES          ZFIFAC08C                     
+GRECIA ACTUALIZACIONES          ZFIFAC08CAMA                  
+GRPD - ACTUALIZACION ROBINSON   ZFIARR03                      
+IBAR_FE_STATUS_N                J_1A_WS_MONITOR               
+IBAR_FE_STATUS_T                J_1A_WS_MONITOR               
+INTERFACES EEUU - RADIIS NT     RSBDCSUB                      
+INTERFACES EEUU - RADIIS NT     ZBCI0003AMAB                  
+INTERFACES EEUU - RADIIS NT 2   RSBDCSUB                      
+INTERFACES EEUU - RADIIS NT 2   ZFIFAC00BAMA                  
+INTERFAZ ASIENTOS UYAS          ZFISTC05JOBDATBH_V2           
+JOB_INFORME_SAPALL              Z_INFORME_USUARIOS            
+J_1AA001                        J_1AA001                      
+LANZA_CON_HIST                  ZFIFAC07                      
+LIMPIA ZSIAM1T                  ZRGUDEL01                     
+LISTA USUARIOS                  ZSM04                         
+MASD - SP REVERSAL_201512       SAPF080                       
+MASE 401010 ME                  SAPF124                       
+MASE_COMPENSACION_CTA_300100    SAPF124                       
+MASG COMPENSACION               SAPF124                       
+MASP_40800001                   SAPF124                       
+MASW - SP REVERSAL_201512       SAPF080                       
+MEXA 1101010001 ME              SAPF124                       
+MIAS_CHEQUES                    ZZPARCH11                     
+MWFR - SP REVERSAL_201512       SAPF080                       
+PAS                             AQCS01==========ZCHCONTROL_PAS
+PRAA_CREATION                   RPRAPA00                      
+PRAA_CREATION                   RSBDCSUB                      
+PRAA_UPDATE                     RPRAPA00                      
+PRAA_UPDATE                     RSBDCSUB                      
+PROVEEDORES BANCO ESPAÑA        RFITEMAP                      
+QUERYTIPODEGASTO                AQCSFI==========ZCTA_ALTERNATI
+RAJAWE00                        RAJAWE00                      
+RAPOST2000                      RAPOST2000                    
+RBDMIDOC                        RBDMIDOC                      
+RDDIMPDP                        RDDIMPDP                      
+REFACTURACION AR                RSBDCSUB                      
+REFACTURACION AR                ZFIFAC03B                     
+REFACTURACION AR                ZFIFAC03BAMA2                 
+REFACTURACION BE                RSBDCSUB                      
+REFACTURACION BE                ZFIFAC03BAMA2                 
+REFACTURACION DE                RSBDCSUB                      
+REFACTURACION DE                ZFIFAC03B                     
+REFACTURACION EC                RSBDCSUB                      
+REFACTURACION EC                ZFIFAC03BAMA2                 
+REFACTURACION FR                RSBDCSUB                      
+REFACTURACION FR                ZFIFAC03BAMA                  
+REFACTURACION GT                RSBDCSUB                      
+REFACTURACION GT                ZFIFAC03BAMA2                 
+REFACTURACION IBPH              RSBDCSUB                      
+REFACTURACION IBPH              ZFIFAC03BAMA2                 
+REFACTURACION IT                RSBDCSUB                      
+REFACTURACION IT                ZFIFAC03BAMA2                 
+REFACTURACION JOR               RSBDCSUB                      
+REFACTURACION JOR               ZFIFAC03BAMA2                 
+REFACTURACION MEXA              RSBDCSUB                      
+REFACTURACION MEXA              ZFIFAC03BAMA2                 
+REFACTURACION MT                RSBDCSUB                      
+REFACTURACION MT                ZFIFAC03BAMA                  
+REFACTURACION MX                RSBDCSUB                      
+REFACTURACION MX                ZFIFAC03B                     
+REFACTURACION MX                ZFIFAC03BAMA                  
+REFACTURACION PT                RSBDCSUB                      
+REFACTURACION PT                ZFIFAC03BAMA                  
+REFACTURACION TN                RSBDCSUB                      
+REFACTURACION TN                ZFIFAC03B                     
+REFACTURACION TN                ZFIFAC03BAMA2                 
+REFACTURACION TR                RSBDCSUB                      
+REFACTURACION TR                ZFIFAC03BAMA2                 
+REFACTURACION UY                RSBDCSUB                      
+REFACTURACION UY                ZFIFAC03BAMA2                 
+REFACTURACIÓN SP PT             RSBDCSUB                      
+REFACTURACIÓN SP PT             ZFIFAC03B                     
+REFACTURACIÓN SP PT             ZFIFAC03BAMA                  
+RFLQ_ASSIGN_FI                  RFLQ_ASSIGN_FI                
+RGALLOC3                        RGALLOC3                      
+RGS_VSRGEN                      RGS_VSRGEN                    
+SAPF124                         SAPF124                       
+SAPITO - ACT. ZC0009            ZAMA_TCAMBIO2                 
+SAP_CCMS_DT_SCHEDULER           SDTS_SCHEDULE_CCMS_PAUSES     
+SAP_CCMS_MAPPING_SCHEDULER      SDTS_COLLECT_CCMS_MAPPING     
+SAP_CCMS_MONI_BATCH_DP          RSAL_BATCH_TOOL_DISPATCHING   
+SAP_CCMS_MONI_BATCH_STARTUP_DP  RSAL_BATCH_TOOL_STARTUPDISP   
+SAP_COLLECTOR_FOR_JOBSTATISTIC  RSBPCOLL                      
+SAP_COLLECTOR_FOR_PERF_MONITOR  RSCOLL00                      
+SAP_REORG_ABAPDUMPS             RSSNAPDL                      
+SAP_REORG_BATCHINPUT            RSBDCREO                      
+SAP_REORG_JOBS                  RSBTCDEL2                     
+SAP_REORG_JOBSTATISTIC          RSBPSTDE                      
+SAP_REORG_JOBSTATISTIC_000      RSBPSTDE                      
+SAP_REORG_NONE_R3_STAT_DB       RSN3_AGGR_REORG               
+SAP_REORG_SPOOL                 RSPO0041                      
+SAP_REORG_XMILOG                RSXMILOGREORG                 
+SAP_RSICFDLT                    RSICFDLT                      
+SAP_SPOOL_CONSISTENCE_000       RSPO1043                      
+SAP_SPOOL_CONSISTENCE_001       RSPO1043                      
+SAP_SPOOL_CONSISTENCE_100       RSPO1043                      
+SAP_SPOOL_CONSISTENCE_200       RSPO1043                      
+SEND MAIL                       RSCONN01                      
+SINIESTROS AFRI                 RSBDCSUB                      
+SINIESTROS AFRI                 ZFIFAC00BAMAB2                
+SINIESTROS ALGE                 RSBDCSUB                      
+SINIESTROS ALGE                 ZFIFAC00BAMAB2                
+SINIESTROS AR                   RSBDCSUB                      
+SINIESTROS AR                   ZFIFAC00B                     
+SINIESTROS AR                   ZFIFAC00BAMAB2                
+SINIESTROS BE                   RSBDCSUB                      
+SINIESTROS BE                   ZFIFAC00BAMAB2                
+SINIESTROS BR                   RSBDCSUB                      
+SINIESTROS BR                   ZFIFAC00B                     
+SINIESTROS BR                   ZFIFAC00BAMAB2                
+SINIESTROS CL                   RSBDCSUB                      
+SINIESTROS CL                   ZFIFAC00BAMAB2                
+SINIESTROS CL                   ZFIFAC00B                     
+SINIESTROS CO                   RSBDCSUB                      
+SINIESTROS CO                   ZFIFAC00BAMA2                 
+SINIESTROS DE                   RSBDCSUB                      
+SINIESTROS DE                   ZFIFAC00B                     
+SINIESTROS DO                   RSBDCSUB                      
+SINIESTROS DO                   ZFIFAC00BAMAB2                
+SINIESTROS EC                   RSBDCSUB                      
+SINIESTROS EC                   ZFIFAC00BAMAB2                
+SINIESTROS ES                   RSBDCSUB                      
+SINIESTROS ES                   ZFIFAC00B                     
+SINIESTROS ES                   ZFIFAC00BAMA                  
+SINIESTROS ES                   ZFIFAC00BAMAB                 
+SINIESTROS ES                   ZFIFAC00BAMAB2                
+SINIESTROS FR                   RSBDCSUB                      
+SINIESTROS FR                   ZFIFAC00B                     
+SINIESTROS FR                   ZFIFAC00BAMAB2                
+SINIESTROS GR                   RSBDCSUB                      
+SINIESTROS GR                   ZFIFAC00BAMAB                 
+SINIESTROS GT-QTZA              RSBDCSUB                      
+SINIESTROS GT-QTZA              ZFIFAC00BAMAB2                
+SINIESTROS IBPH                 RSBDCSUB                      
+SINIESTROS IBPH                 ZFIFAC00BAMAB2                
+SINIESTROS IE                   RSBDCSUB                      
+SINIESTROS IE                   ZFIFAC00B                     
+SINIESTROS IE                   ZFIFAC00BAMAB2                
+SINIESTROS IT                   RSBDCSUB                      
+SINIESTROS IT                   ZFIFAC00BAMAB2                
+SINIESTROS IT2                  RSBDCSUB                      
+SINIESTROS IT2                  ZFIFAC00BAMAB2                
+SINIESTROS IT3                  RSBDCSUB                      
+SINIESTROS IT3                  ZFIFAC00BAMAB2                
+SINIESTROS JOR                  RSBDCSUB                      
+SINIESTROS JOR                  ZFIFAC00BAMAB2                
+SINIESTROS MT                   RSBDCSUB                      
+SINIESTROS MT                   ZFIFAC00BAMA                  
+SINIESTROS MX                   RSBDCSUB                      
+SINIESTROS MX                   ZFIFAC00BAMAB2                
+SINIESTROS PA-CR                RSBDCSUB                      
+SINIESTROS PA-CR                ZFIFAC00BAMAB2                
+SINIESTROS PA-NI-HN             RSBDCSUB                      
+SINIESTROS PA-NI-HN             ZFIFAC00BAMAB2                
+SINIESTROS PT                   RSBDCSUB                      
+SINIESTROS PT                   ZFIFAC00BAMAB                 
+SINIESTROS SV                   RSBDCSUB                      
+SINIESTROS SV                   ZFIFAC00BAMAB2                
+SINIESTROS TN                   RSBDCSUB                      
+SINIESTROS TN                   ZFIFAC00B                     
+SINIESTROS TR                   RSBDCSUB                      
+SINIESTROS TR                   ZFIFAC00B                     
+SINIESTROS TR                   ZFIFAC00BAMAB2                
+SINIESTROS UK_MASU              RSBDCSUB                      
+SINIESTROS UK_MASU              ZFIFAC00BAMAB2                
+SINIESTROS UY                   RSBDCSUB                      
+SINIESTROS UY                   ZFIFAC00BAMAB2                
+SINIESTROS VE                   RSBDCSUB                      
+SINIESTROS VE                   ZFIFAC00B                     
+SINIESTROS VE                   ZFIFAC00BAMAB2                
+SINIESTROS Y REFACTURACIÓN SP   RSBDCSUB                      
+SINIESTROS Y REFACTURACIÓN SP   ZFIFAC00B                     
+SINIESTROS Y REFACTURACIÓN SP   ZFIFAC00BAMA                  
+SURA_TCAMBIO                    ZAMA_TCAMBIO                  
+TERCEROS DE                     RSBDCSUB                      
+TERCEROS DE                     ZBCI0003                      
+TERCEROS DE                     ZBCI0003IT                    
+TERCEROS TN                     RSBDCSUB                      
+TERCEROS TN                     ZBCI0003                      
+VUELTA EXPED. MX                ZFIFAC02CJOB                  
+VUELTA EXPED. MX                ZFIFAC08A                     
+VUELTA EXPED. MX                ZFIFAC08BAMA                  
+VUELTA EXPED. MX                ZFIFAC08CAMA                  
+VUELTA EXPTES. SP,PT            ZFIFAC08A                     
+VUELTA EXPTES. SP,PT            ZFIFAC08BAMA                  
+VUELTA EXPTES. SP,PT            ZFIFAC08BAMADIVI              
+VUELTA EXPTES.REF.SP            ZFIFAC02DJOB                  
+VUELTA EXPTES.REF.SP            ZFIFAC08CAMA                  
+VUELTA EXPTES.REF.SP            ZFIFAC08CAMADIVI              
+VUELTA EXPTES.SINI.REFAC BR     ZFIFAC02CJOB                  
+VUELTA EXPTES.SINI.REFAC BR     ZFIFAC08A                     
+VUELTA EXPTES.SINI.REFAC BR     ZFIFAC08BAMA                  
+VUELTA EXPTES.SINI.REFAC BR     ZFIFAC08CAMA                  
+ZAMA_TCAMBIO_AFRI               ZAMA_TCAMBIO                  
+ZAMA_TCAMBIO_ALGE               ZAMA_TCAMBIO                  
+ZAMA_TCAMBIO_BNLX               ZAMA_TCAMBIO                  
+ZAMA_TCAMBIO_CAAS               ZAMA_TCAMBIO                  
+ZAMA_TCAMBIO_FRAS               ZAMA_TCAMBIO                  
+ZAMA_TCAMBIO_GUATEMALA          ZAMA_TCAMBIO                  
+ZAMA_TCAMBIO_IBPH               ZAMA_TCAMBIO                  
+ZAMA_TCAMBIO_IGOA               ZAMA_TCAMBIO                  
+ZAMA_TCAMBIO_INDI               ZAMA_TCAMBIO                  
+ZAMA_TCAMBIO_JORD               ZAMA_TCAMBIO                  
+ZAMA_TCAMBIO_PA-NI-HN           ZAMA_TCAMBIO                  
+ZAMA_TCAMBIO_SALV               ZAMA_TCAMBIO                  
+ZAMA_TCAMBIO_UYAS               ZAMA_TCAMBIO                  
+ZBCI0003AMAB                    ZBCI0003AMAB                  
+ZBCSOO01                        ZBCSOO01                      
+ZCI_481                         RFITEMGL                      
+ZCI_AC                          RFITEMGL                      
+ZCI_ACREEDORES                  AQCSCI==========ZCI_ACREEDORES
+ZCI_AF                          RFITEMGL                      
+ZCI_AP                          RFITEMGL                      
+ZCI_BK                          ZTRCMR07                      
+ZCI_BK_PA                       RFITEMGL                      
+ZCI_BK_PC                       RFITEMGL                      
+ZCI_CCE                         RFITEMGL                      
+ZCI_CPE                         RFITEMGL                      
+ZCI_DEUDORES                    AQCSCI==========ZCI_DEUDORES==
+ZCI_DF                          RFITEMGL                      
+ZCI_D_PA                        RFITEMGL                      
+ZCI_EXT                         AQCSCI==========ZCI_EXT=======
+ZCI_EXTRACTOS                   AQCSCI==========ZCI_EXTRACTOS=
+ZCI_IBNR                        AQCSCI==========ZCI_PROV======
+ZCI_KZ_ZP                       RFITEMGL                      
+ZCI_K_PA                        RFITEMGL                      
+ZCI_OSLR                        AQCSCI==========ZCI_PROV======
+ZCI_PA_48                       RFITEMGL                      
+ZCI_PGIL                        AQCSCI==========ZCI_PROV======
+ZCI_PLAN                        AQCSCI==========ZCI_PLANES_SOC
+ZCI_PLAN_ALT                    AQCSCI==========ZCI_PLAN_ALT==
+ZCI_PPNC                        AQCSCI==========ZCI_PROV======
+ZCI_PPTT                        AQCSCI==========ZCI_PROV======
+ZCI_PRC                         AQCSCI==========ZCI_PROV======
+ZCI_TC                          AQCSCI==========ZCI_TC========
+ZFIAAB08_BDGI_IBCO              ZBCSOO01                      
+ZFIAAB08_BDGI_IBCO              ZFIAAB08                      
+ZFIAAB08_BDGI_MASE              ZBCSOO01                      
+ZFIAAB08_BDGI_MASE              ZFIAAB08                      
+ZFIR_JOB_FACT_ELECTR            ZFIR_JOB_FACT_ELECTR          
+ZFISTC05AMA                     ZFISTC05AMA                   
+ZFI_ITBMS_CERT_RET              ZFI_RP_CERT_RET_ITBMS         
+ZINTERFASE_CONTRATOS_SAP_AMA    ZINTERFASE_CONTRATOS_SAP_AMA  
+ZRBC_CONTROL_USUARIOS           ZRBC_CONTROL_USUARIOS         
+ZREPLICATE_CC_CUENTAS           RBDCPCLR                      
+ZREPLICATE_CC_CUENTAS           RBDMIDOC                      
+ZREPLICATE_CC_CUENTAS           RSBTONEJOB                    
+ZRFITEMAR                       ZRFITEMAR                     
+ZZPARCH11                       ZZPARCH11                     
+Z_ALEAUDIT_FAM                  RBDSTATE                      
 
 TBTCO PSF
 30.12.2026                                                                                                                                                                                                                                                                                                           Salida dinámica de lista                                                                                                                                                                                                                                                                                                                   1
